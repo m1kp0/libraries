@@ -1,4 +1,3 @@
-
 local Themes = {}
 local Defaults = {
     NoiseSizeSliderSettingsWindow = {Value = 1, Type = "Slider", Name = "Noise Size"},
