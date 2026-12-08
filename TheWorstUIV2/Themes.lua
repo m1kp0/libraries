@@ -25,7 +25,7 @@ local Palettes = {
     Cyberpunk = {"262335", "00ff9f", "00ff9f", "1a1a2e", "f9f9f9", "f9f9f9"},
     OceanicNext = {"1b2b34", "6699cc", "6699cc", "16232a", "d8dee9", "d8dee9"},
     Material = {"212121", "82aaff", "82aaff", "151515", "eeffff", "eeffff"},
-    QwerxPopa = {"2c0101", "c20f0f", "f60202", "232323", "ffffff", "ffffff"},
+    QwerxPopa = {"000000", "ff0000", "ff0000", "040404", "ffffff", "ffffff"},
 }
 local ColorFlags = {"MainColorColorpickerSettingsFrame", "SecondColorColorpickerSettingsFrame", "ThirdColorColorpickerSettingsFrame", "SectionsColorColorpickerSettingsFrame", "MainFontColorColorpickerSettingsFrame", "LittleFontColorColorpickerSettingsFrame"}
 local ColorNames = {"Main Color", "Second Color", "Third Color", "Sections Color", "Main Font Color", "Little Font Color"}
@@ -48,7 +48,7 @@ local Transparencies = {
     Cyberpunk = {0.2, 0.5, 0.7, 0.85, 0, 0.5},
     OceanicNext = {0.2, 0.5, 0.7, 0.85, 0, 0.5},
     Material = {0.2, 0.5, 0.7, 0.85, 0, 0.5},
-    QwerxPopa = {0.7, 0.15, 0.7, 0.85, 0, 0.5}
+    QwerxPopa = {1, 0.6961538195610046, 0.8192307949066162, 0.8884615302085877, 0, 0.5},
 }
 for ThemeName, Palette in Palettes do
     local Config = {}
