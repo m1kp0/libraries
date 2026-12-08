@@ -1,3 +1,4 @@
+
 local Themes = {}
 local Defaults = {
     NoiseSizeSliderSettingsWindow = {Value = 1, Type = "Slider", Name = "Noise Size"},
@@ -24,18 +25,39 @@ local Palettes = {
     OneDark = {"282c34", "c678dd", "c678dd", "21252b", "abb2bf", "abb2bf"},
     Cyberpunk = {"262335", "00ff9f", "00ff9f", "1a1a2e", "f9f9f9", "f9f9f9"},
     OceanicNext = {"1b2b34", "6699cc", "6699cc", "16232a", "d8dee9", "d8dee9"},
-    Material = {"212121", "82aaff", "82aaff", "151515", "eeffff", "eeffff"}
+    Material = {"212121", "82aaff", "82aaff", "151515", "eeffff", "eeffff"},
+    QwerxPopa = {"2c0101", "c20f0f", "f60202", "232323", "ffffff", "ffffff"},
 }
 local ColorFlags = {"MainColorColorpickerSettingsFrame", "SecondColorColorpickerSettingsFrame", "ThirdColorColorpickerSettingsFrame", "SectionsColorColorpickerSettingsFrame", "MainFontColorColorpickerSettingsFrame", "LittleFontColorColorpickerSettingsFrame"}
 local ColorNames = {"Main Color", "Second Color", "Third Color", "Sections Color", "Main Font Color", "Little Font Color"}
-local Transparency = {0.2, 0.5, 0.7, 0.85, 0, 0.5}
+local Transparencies = {
+    Default = {0.2, 0.5, 0.7, 0.85, 0, 0.5},
+    BBot = {0.2, 0.5, 0.7, 0.85, 0, 0.5},
+    Fatality = {0.2, 0.5, 0.7, 0.85, 0, 0.5},
+    Jester = {0.2, 0.5, 0.7, 0.85, 0, 0.5},
+    Mint = {0.2, 0.5, 0.7, 0.85, 0, 0.5},
+    TokyoNight = {0.2, 0.5, 0.7, 0.85, 0, 0.5},
+    Ubuntu = {0.2, 0.5, 0.7, 0.85, 0, 0.5},
+    Quartz = {0.2, 0.5, 0.7, 0.85, 0, 0.5},
+    Nord = {0.2, 0.5, 0.7, 0.85, 0, 0.5},
+    Dracula = {0.2, 0.5, 0.7, 0.85, 0, 0.5},
+    Monokai = {0.2, 0.5, 0.7, 0.85, 0, 0.5},
+    Gruvbox = {0.2, 0.5, 0.7, 0.85, 0, 0.5},
+    Solarized = {0.2, 0.5, 0.7, 0.85, 0, 0.5},
+    Catppuccin = {0.2, 0.5, 0.7, 0.85, 0, 0.5},
+    OneDark = {0.2, 0.5, 0.7, 0.85, 0, 0.5},
+    Cyberpunk = {0.2, 0.5, 0.7, 0.85, 0, 0.5},
+    OceanicNext = {0.2, 0.5, 0.7, 0.85, 0, 0.5},
+    Material = {0.2, 0.5, 0.7, 0.85, 0, 0.5},
+    QwerxPopa = {0.7, 0.15, 0.7, 0.85, 0, 0.5}
+}
 for ThemeName, Palette in Palettes do
     local Config = {}
     for Flag, Value in Defaults do
         Config[Flag] = table.clone(Value)
     end
     for Index, Flag in ColorFlags do
-        Config[Flag] = {Value = Palette[Index], Type = "Colorpicker", Name = ColorNames[Index], TransparencyValue = Transparency[Index]}
+        Config[Flag] = {Value = Palette[Index], Type = "Colorpicker", Name = ColorNames[Index], TransparencyValue = Transparencies[ThemeName][Index]}
     end
     Themes[ThemeName] = Config
 end
