@@ -7,7 +7,7 @@ local Defaults = {
     LittleFontDropdownSettingsFrame = {Value = "Code", Type = "Dropdown", Name = "Little Font Face"}
 }
 local Palettes = {
-    Default = {"191919", "7d55ff", "7d55ff", "0f0f0f", "ffffff", "ffffff"},
+    Default = {"070505", "7f7171", "675555", "0f0f0f", "ffffff", "ffffff"},
     BBot = {"1e1e1e", "7e48a3", "7e48a3", "232323", "ffffff", "ffffff"},
     Fatality = {"1e1842", "c50754", "c50754", "191335", "ffffff", "ffffff"},
     Jester = {"242424", "db4467", "db4467", "1c1c1c", "ffffff", "ffffff"},
@@ -30,7 +30,7 @@ local Palettes = {
 local ColorFlags = {"MainColorColorpickerSettingsFrame", "SecondColorColorpickerSettingsFrame", "ThirdColorColorpickerSettingsFrame", "SectionsColorColorpickerSettingsFrame", "MainFontColorColorpickerSettingsFrame", "LittleFontColorColorpickerSettingsFrame"}
 local ColorNames = {"Main Color", "Second Color", "Third Color", "Sections Color", "Main Font Color", "Little Font Color"}
 local Transparencies = {
-    Default = {0.2, 0.5, 0.7, 0.85, 0, 0.5},
+    Default = {0.2, 0.5, 0.699999988079071, 0.85, 0, 0.5},
     BBot = {0.2, 0.5, 0.7, 0.85, 0, 0.5},
     Fatality = {0.2, 0.5, 0.7, 0.85, 0, 0.5},
     Jester = {0.2, 0.5, 0.7, 0.85, 0, 0.5},
