@@ -7860,6 +7860,17 @@ end
                             end
 
                             MainFrame.Visible = true
+
+                            if getgenv().SettingsWindowLoaded and UI.Flags.SnowflakesToggleSettingsWindow.Value then
+                                Taskbar:SetSnowflakes({
+                                    Enabled = true,
+                                    Speed = UI.Flags.SnowflakesSpeedSliderSettingsWindow.Value,
+                                    Amount = UI.Flags.SnowflakesAmountSliderSettingsWindow.Value,
+                                    Size = UI.Flags.SnowflakesSizeSliderSettingsWindow.Value,
+                                    Transparency = UI.Flags.SnowflakesTransparencySliderSettingsWindow.Value,
+                                    Wobble = UI.Flags.SnowflakesWobbleSliderSettingsWindow.Value
+                                })
+                            end
                         else
                             UI.OneWindowEnabled = true
 
@@ -7988,6 +7999,18 @@ end
                                 end
 
                                 MainFrame.Visible = false
+
+                                if getgenv().SettingsWindowLoaded and UI.Flags.SnowflakesToggleSettingsWindow.Value then
+                                    Taskbar:SetSnowflakes({
+                                        Enabled = true,
+                                        Speed = UI.Flags.SnowflakesSpeedSliderSettingsWindow.Value,
+                                        Amount = UI.Flags.SnowflakesAmountSliderSettingsWindow.Value,
+                                        Size = UI.Flags.SnowflakesSizeSliderSettingsWindow.Value,
+                                        Transparency = UI.Flags.SnowflakesTransparencySliderSettingsWindow.Value,
+                                        Wobble = UI.Flags.SnowflakesWobbleSliderSettingsWindow.Value
+                                    })
+                                end
+
                                 return
                             end
 
@@ -9391,6 +9414,17 @@ end
                                     Window.CanSaveSize = true
                                 end)
                             end)
+
+                            if getgenv().SettingsWindowLoaded and UI.Flags.SnowflakesToggleSettingsWindow.Value then
+                                Taskbar:SetSnowflakes({
+                                    Enabled = true,
+                                    Speed = UI.Flags.SnowflakesSpeedSliderSettingsWindow.Value,
+                                    Amount = UI.Flags.SnowflakesAmountSliderSettingsWindow.Value,
+                                    Size = UI.Flags.SnowflakesSizeSliderSettingsWindow.Value,
+                                    Transparency = UI.Flags.SnowflakesTransparencySliderSettingsWindow.Value,
+                                    Wobble = UI.Flags.SnowflakesWobbleSliderSettingsWindow.Value
+                                })
+                            end
                         end
                     end
 
@@ -9424,11 +9458,13 @@ end
 
                         local Targets = {}
 
-                        if UI.OneWindowFrame and UI.OneWindowFrame.Visible then
+                        if UI.OneWindowEnabled and UI.OneWindowFrame then
                             Targets[#Targets + 1] = {Frame = UI.OneWindowFrame, IsTaskbar = false}
                         else
                             for _, Window in UI.Windows do
-                                Targets[#Targets + 1] = {Frame = Window.Frame, IsTaskbar = false}
+                                if Window.Frame then
+                                    Targets[#Targets + 1] = {Frame = Window.Frame, IsTaskbar = false}
+                                end
                             end
                         end
 
@@ -9446,15 +9482,36 @@ end
                                 Transparency = Config.Transparency,
                                 Wobble = Config.Wobble
                             }
+                        end
 
-                            for _, TargetData in Targets do
+                        local SizeChanged = UI.SnowflakesSettings.Size ~= Config.Size
+
+                        UI.SnowflakesSettings.Speed = Config.Speed
+                        UI.SnowflakesSettings.Size = Config.Size
+                        UI.SnowflakesSettings.Transparency = Config.Transparency
+                        UI.SnowflakesSettings.Wobble = Config.Wobble
+
+                        local ExistingEntries = {}
+
+                        for _, Entry in UI.Snowflakes do
+                            ExistingEntries[Entry.Target] = Entry
+                        end
+
+                        local UpdatedSnowflakes = {}
+                        local UpdatedFolders = {}
+
+                        for _, TargetData in Targets do
+                            local Entry = ExistingEntries[TargetData.Frame]
+
+                            if Entry then
+                                ExistingEntries[TargetData.Frame] = nil
+                                Entry.IsTaskbar = TargetData.IsTaskbar
+                            else
                                 local Folder = Instance.new("Folder")
                                 Folder.Name = "Snowflakes"
                                 Folder.Parent = TargetData.Frame
 
-                                UI.SnowflakesFolder[#UI.SnowflakesFolder + 1] = Folder
-
-                                UI.Snowflakes[#UI.Snowflakes + 1] = {
+                                Entry = {
                                     Target = TargetData.Frame,
                                     Folder = Folder,
                                     Flakes = {},
@@ -9463,22 +9520,17 @@ end
                                     LastHeight = 0
                                 }
                             end
-                        else
-                            UI.SnowflakesSettings.Speed = Config.Speed
-                            UI.SnowflakesSettings.Transparency = Config.Transparency
-                            UI.SnowflakesSettings.Wobble = Config.Wobble
 
-                            if UI.SnowflakesSettings.Size ~= Config.Size then
-                                UI.SnowflakesSettings.Size = Config.Size
-
-                                for _, Entry in UI.Snowflakes do
-                                    for _, Snowflake in Entry.Flakes do
-                                        Snowflake.RandomSize = math.max(1, Config.Size + math.random(-5, 5))
-                                        Snowflake.Object.Size = UDim2.fromOffset(Snowflake.RandomSize, Snowflake.RandomSize)
-                                    end
-                                end
-                            end
+                            UpdatedSnowflakes[#UpdatedSnowflakes + 1] = Entry
+                            UpdatedFolders[#UpdatedFolders + 1] = Entry.Folder
                         end
+
+                        for _, Entry in ExistingEntries do
+                            Entry.Folder:Destroy()
+                        end
+
+                        UI.Snowflakes = UpdatedSnowflakes
+                        UI.SnowflakesFolder = UpdatedFolders
 
                         local function CreateSnowflake(Entry)
                             local RandomSize = math.max(1, Config.Size + math.random(-5, 5))
@@ -9491,6 +9543,7 @@ end
                             Object.BackgroundColor3 = Color3.new(1, 1, 1)
                             Object.BackgroundTransparency = RandomTransparency
                             Object.BorderSizePixel = 0
+                            Object.Visible = false
                             Object.Parent = Entry.Folder
 
                             local Corner = Instance.new("UICorner")
@@ -9522,6 +9575,13 @@ end
                             while #Entry.Flakes < TargetAmount do
                                 CreateSnowflake(Entry)
                             end
+
+                            if SizeChanged then
+                                for _, Snowflake in Entry.Flakes do
+                                    Snowflake.RandomSize = math.max(1, Config.Size + math.random(-5, 5))
+                                    Snowflake.Object.Size = UDim2.fromOffset(Snowflake.RandomSize, Snowflake.RandomSize)
+                                end
+                            end
                         end
 
                         if UI.SnowflakesConnection then
@@ -9531,8 +9591,17 @@ end
                         UI.SnowflakesConnection = RunService.RenderStepped:Connect(function(DeltaTime)
                             local Settings = UI.SnowflakesSettings
 
+                            if not Settings or not UI.Snowflakes then
+                                return
+                            end
+
                             for _, Entry in UI.Snowflakes do
                                 local Target = Entry.Target
+
+                                if not Target or not Target.Parent then
+                                    continue
+                                end
+
                                 local Width = Target.AbsoluteSize.X
                                 local Height = Target.AbsoluteSize.Y
 
@@ -9568,8 +9637,8 @@ end
 
                                         local WobbleOffset = math.sin(os.clock() * Snowflake.WobbleSpeed + Snowflake.WobblePhase) * Settings.Wobble * Snowflake.WobbleScale
 
-                                        Object.Visible = true
                                         Object.Position = UDim2.fromOffset(Snowflake.X + WobbleOffset, Snowflake.Y)
+                                        Object.Visible = true
                                     end
                                 else
                                     Entry.LastWidth = 0
