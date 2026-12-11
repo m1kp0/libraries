@@ -87,39 +87,71 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
             local Data = {}
             for i = 1, #ConfigList do
-                local Position = ConfigList[i]:find(".json", 1, true) or ConfigList[i]:find(".png", 1, true)
-                local StartPosition = Position
-                local Char = ConfigList[i]:sub(Position, Position)
-
-                while Char ~= "/" and Char ~= "\\" and Char ~= "" do
-                    Position -= 1
-                    Char = ConfigList[i]:sub(Position, Position)
+                local Position
+                for _, Extension in {".json", ".png", ".jpg", ".jpeg", ".webp"} do
+                    Position = ConfigList[i]:find(Extension, 1, true)
+                    if Position then break end
                 end
-
-                if Char == "/" or Char == "\\" then
-                    local FileName = ConfigList[i]:sub(Position + 1, StartPosition - 1)
-                    if FileName ~= "" then Data[#Data+1] = FileName end
+                if Position then
+                    local StartPosition = Position
+                    local Char = ConfigList[i]:sub(Position, Position)
+                    while Char ~= "/" and Char ~= "\\" and Char ~= "" do
+                        Position -= 1
+                        Char = ConfigList[i]:sub(Position, Position)
+                    end
+                    if Char == "/" or Char == "\\" then
+                        local FileName = ConfigList[i]:sub(Position + 1, StartPosition - 1)
+                        if FileName ~= "" then Data[#Data+1] = FileName end
+                    end
                 end
             end
             return Data
         end
 
+        GetBackgroundFile = function(Name)
+            for _, Extension in {".png", ".jpg", ".jpeg", ".webp"} do
+                local FileName = "TheWorstUIV2/Backgrounds/Images/" .. Name .. Extension
+                if isfile(FileName) then return FileName end
+            end
+            return nil
+        end
+
         LoadConfig = function(Name, Type, Autoload) CheckAllFiles()
+            local FlagsLoadOnly = {
+                "MainColorColorpickerSettingsFrame", "SecondColorColorpickerSettingsFrame", "ThirdColorColorpickerSettingsFrame",
+                "SectionsColorColorpickerSettingsFrame", "MainFontDropdopwnSettingsFrame", "MainFontColorColorpickerSettingsFrame",
+                "LittleFontDropdownSettingsFrame", "LittleFontColorColorpickerSettingsFrame",
+                "NoiseTransparencySliderSettingsWindow", "NoiseSizeSliderSettingsWindow",
+                "VingetteTransparencySliderSettingsWindow", "EnRuToggle"
+            }
+
 			if Type == "Config" then
 				local Data, ConfigFileName = nil, string.format("%s/%s/Configurations/Config/%s.json", FilesConfig.Folder, FilesConfig.GameName, Name)
 
 				Data = JSONDecode(ConfigFileName)
 				if not Data then return end
 
-                for Element, Value in Data do if UI.Flags[Element] then task.spawn(function()
-                    if Value.Type == "Bind" and (Value.Value == "" or Value.Value == nil) then return end
-
-                    if Value.Type == "Colorpicker" then
-                        pcall(function() UI.Flags[Element]:Set(Color3.fromHex(Value.Value), Value.TransparencyValue) end)
-                    else
-                        pcall(function() UI.Flags[Element]:Set(Value.Value) end)
+                for Element, Value in Data do task.spawn(function()
+                    if Element == "MainWindowTWUIV2_WindowBind" then
+                        while not UI.Flags[Element] do task.wait() end
+                        task.wait(.1)
                     end
-                end) end end
+
+                    if UI.Flags[Element] then
+                        if Value.Type == "Bind" and (Value.Value == "" or Value.Value == nil) then return end
+
+                        if Element == "ModeDropdown" then 
+                            while not getgenv().TheWorstUIV2Loaded do task.wait() end
+                            task.wait(.1)
+                        end
+
+                        if Value.Type == "Colorpicker" then
+                            pcall(function() UI.Flags[Element]:Set(Color3.fromHex(Value.Value), Value.TransparencyValue or 0) end)
+                        else
+                            pcall(function() UI.Flags[Element]:Set(Value.Value) end)
+                        end
+                    end
+                end) end
 			elseif Type == "Theme" then
 				local Data, ConfigFileName = nil, string.format("TheWorstUIV2/Themes/%s.json", Name)
 
@@ -127,15 +159,17 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 				if not Data then return end
 
                 for Element, Value in Data do if UI.Flags[Element] then task.spawn(function()
+                    if table.find(FlagsLoadOnly, Value.Name) then return end
+                    if Value.Name == "English/Русский" then return end
                     if Value.Type == "Colorpicker" then
-                        pcall(function() UI.Flags[Element]:Set(Color3.fromHex(Value.Value), Value.TransparencyValue) end)
+                        pcall(function() UI.Flags[Element]:Set(Color3.fromHex(Value.Value), Value.TransparencyValue or 0) end)
                     else
                         pcall(function() UI.Flags[Element]:Set(Value.Value) end)
                     end
                 end) end end
 			elseif Type == "Background" then
                 local Config = JSONDecode("TheWorstUIV2/Backgrounds/Config.json")
-                local FileName = string.format("TheWorstUIV2/Backgrounds/Images/%s.png", Name)
+                local FileName = GetBackgroundFile(Name)
 
                 Taskbar:SetBackground({ 
                     Image = isfile(FileName) and getcustomasset(FileName) or "",
@@ -145,20 +179,12 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 		end
 
         SaveConfig = function(Name, Type) CheckAllFiles()
-            local FlagsSaveOnly = {
-                "MainColorColorpickerSettingsFrame", "SecondColorColorpickerSettingsFrame", "ThirdColorColorpickerSettingsFrame",
-                "SectionsColorColorpickerSettingsFrame", "MainFontDropdopwnSettingsFrame", "MainFontColorColorpickerSettingsFrame",
-                "LittleFontDropdownSettingsFrame", "LittleFontColorColorpickerSettingsFrame",
-                "NoiseTransparencySliderSettingsWindow", "NoiseSizeSliderSettingsWindow",
-                "VingetteTransparencySliderSettingsWindow"
-            }
-            
 			if Type == "Config" then
 				local Data = {}
 
                 for Element, Value in UI.Flags do 
-                    if table.find(FlagsSaveOnly, Element) then continue end
-
+                    if table.find({ "Window", "Tab", "Section", "Label", "Button" }, Value.Type) then continue end
+                    
                     local ValueData = {}; for Index, Item in Value do
                         if typeof(Item) == "Color3" then
                             ValueData[Index] = Color3.new(Item.R, Item.G, Item.B):ToHex()
@@ -174,6 +200,14 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
                     "%s/%s/Configurations/Config/%s.json", FilesConfig.Folder, FilesConfig.GameName, Name
                 ), tostring(JSONEncode(Data)))
 			elseif Type == "Theme" then
+                local FlagsSaveOnly = {
+                    "MainColorColorpickerSettingsFrame", "SecondColorColorpickerSettingsFrame", "ThirdColorColorpickerSettingsFrame",
+                    "SectionsColorColorpickerSettingsFrame", "MainFontDropdopwnSettingsFrame", "MainFontColorColorpickerSettingsFrame",
+                    "LittleFontDropdownSettingsFrame", "LittleFontColorColorpickerSettingsFrame",
+                    "NoiseTransparencySliderSettingsWindow", "NoiseSizeSliderSettingsWindow",
+                    "VingetteTransparencySliderSettingsWindow"
+                }
+
 				local Data = {}
 
 				for Element, Value in UI.Flags do 
@@ -192,7 +226,7 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 writefile(string.format("TheWorstUIV2/Themes/%s.json", Name), tostring(JSONEncode(Data)))
 			elseif Type == "Background" then
-                local FileName = string.format("TheWorstUIV2/Backgrounds/Images/%s.png", Name)
+                local FileName = GetBackgroundFile(Name) or ""
                 local Config = JSONDecode("TheWorstUIV2/Backgrounds/Config.json")
                 local LoadedImage = game:HttpGet(ImageLink)
 
@@ -210,7 +244,7 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
             elseif Type == "Theme" then
                 FileString = string.format("TheWorstUIV2/Themes/%s.json", Name)
             elseif Type == "Background" then
-                FileString = string.format("TheWorstUIV2/Backgrounds/Images/%s.png", Name)
+                FileString = GetBackgroundFile(Name) or ""
             end
 
             if isfile(FileString) then delfile(FileString) end
@@ -242,6 +276,41 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
             writefile("TheWorstUIV2/Autoload/Autoload.json", JSONEncode(TableAutoload))
         end
 
+    -- Load Themes & Backgrounds
+        task.spawn(function()
+            local Themes = loadstring(game:HttpGet("https://gitlab.com/m1kp0/libraries/-/raw/main/TheWorstUIV2/Themes.lua"))()
+            for ThemeName, ThemeConfig in Themes or {} do
+                _writefile(
+                    { "TheWorstUIV2", "Themes", ThemeName .. ".json" },
+                    JSONEncode(ThemeConfig)
+                )
+            end
+        end)
+
+        task.spawn(function()
+            local BackgroundImages = {
+                ["4k_landscape.jpg"] = "https://gitlab.com/m1kp0/libraries/-/raw/main/TheWorstUIV2/Images/4k_landscape.jpg",
+                ["Wallpaper4k_house.jpg"] = "https://gitlab.com/m1kp0/libraries/-/raw/main/TheWorstUIV2/Images/Wallpaper4k_house.jpg",
+                ["landscape2.jpeg"] = "https://gitlab.com/m1kp0/libraries/-/raw/main/TheWorstUIV2/Images/landscape2.jpeg",
+                ["snow.jpg"] = "https://gitlab.com/m1kp0/libraries/-/raw/main/TheWorstUIV2/Images/snow.jpg",
+                ["cat.jpg"] = "https://gitlab.com/m1kp0/libraries/-/raw/main/TheWorstUIV2/Images/cat.jpg",
+                ["forest.jpg"] = "https://gitlab.com/m1kp0/libraries/-/raw/main/TheWorstUIV2/Images/forest.jpg",
+                ["hill.jpg"] = "https://gitlab.com/m1kp0/libraries/-/raw/main/TheWorstUIV2/Images/hill.jpg",
+                ["landscape3.webp"] = "https://gitlab.com/m1kp0/libraries/-/raw/main/TheWorstUIV2/Images/landscape3.webp",
+                ["red.jpg"] = "https://gitlab.com/m1kp0/libraries/-/raw/main/TheWorstUIV2/Images/red.png",
+                ["flower1.jpg"] = "https://gitlab.com/m1kp0/libraries/-/raw/main/TheWorstUIV2/Images/flower1.jpg",
+            }
+            for FileName, Url in BackgroundImages do
+                local Path = "TheWorstUIV2/Backgrounds/Images/" .. FileName
+                if not isfile(Path) then
+                    local Success, Data = pcall(function() return game:HttpGet(Url) end)
+                    if Success and Data then
+                        writefile(Path, Data)
+                    end
+                end
+            end
+        end)
+
     -- Elements
         local Elements = {
             Window = nil,
@@ -270,15 +339,17 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
             Name = "Settings",
             Icon = "settings",
             Description = "UI Theme and Configuration settings",
-            Pinned = false
+            Pinned = false,
+            Flag = "SettingsWindowTheWorstUIV2"
         })
-        
-        Elements.Tabs.ConfigTab = Elements.Window:CreateTab({ Name = "Config" })
-            Elements.Sections.ConfigSavingSection = Elements.Tabs.ConfigTab:CreateSection({ Name = "Save", Side = "Right", Group = "SaveImportConfig" })
+
+        Elements.Tabs.ConfigTab = Elements.Window:CreateTab({ Name = "Config", Flag = "ConfigTab" })
+            Elements.Sections.ConfigSavingSection = Elements.Tabs.ConfigTab:CreateSection({ Name = "Save", Side = "Right", Group = "SaveImportConfig", Flag = "ConfigSavingSection"  })
                 Elements.Sections.ConfigSavingSection:CreateDividier()
 
                 Elements.Dropdowns.ConfigListSave = Elements.Sections.ConfigSavingSection:CreateDropdown({
                     Name = "Config List",
+                    Flag = "ConfigListSaveDropdown",
                     Options = GetConfigs("Config"),
                     Callback = function(Option) 
                         SelectedConfig = Option
@@ -287,6 +358,7 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 Elements.Sections.ConfigSavingSection:CreateTextbox({
                     Name = "Config Name",
+                    Flag = "ConfigNameTextbox",
                     Callback = function(Text)
                         Text = Text:gsub(" ", "_")
                         ConfigName = Text
@@ -297,6 +369,7 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 Elements.Sections.ConfigSavingSection:CreateButton({
                     Name = "Load",
+                    Flag = "ConfigLoadButton",
                     Callback = function()
                         if SelectedConfig == "" then 
                             Taskbar:CreateNotification({ Name = "Select a Config", Description = "Use 'Config List'", Group = "SelectAConfigNotify" })
@@ -311,6 +384,7 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 Elements.Sections.ConfigSavingSection:CreateButton({
                     Name = "Save",
+                    Flag = "ConfigSaveButton",
                     DoubleTap = true,
                     Callback = function()
                         if ConfigName == "" then 
@@ -328,6 +402,7 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 Elements.Sections.ConfigSavingSection:CreateButton({
                     Name = "Overwrite",
+                    Flag = "ConfigOverwriteButton",
                     DoubleTap = true,
                     Callback = function()
                         if SelectedConfig == "" then 
@@ -345,6 +420,7 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 Elements.Sections.ConfigSavingSection:CreateButton({
                     Name = "Rename",
+                    Flag = "ConfigRenameButton",
                     DoubleTap = true,
                     Callback = function()
                         if ConfigName == "" then 
@@ -373,6 +449,7 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 Elements.Sections.ConfigSavingSection:CreateButton({
                     Name = "Delete",
+                    Flag = "ConfigDeleteButton",
                     DoubleTap = true,
                     Callback = function()
                         if SelectedConfig == "" then 
@@ -393,24 +470,35 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
                     Name = string.format(
                         "Autoload: %s", 
                         ((JSONDecode("TheWorstUIV2/Autoload/Autoload.json") or {}).Configs or {})[tostring(game.PlaceId)] or "None"
-                    )
+                    ),
+                    Flag = "ConfigAutoloadLabel"
                 })
 
                 Elements.Sections.ConfigSavingSection:CreateButton({
                     Name = "Add To Autoload",
+                    Flag = "ConfigAddAutoloadButton",
                     DoubleTap = true,
                     Callback = function()
                         MakeConfigAutoload(SelectedConfig, "Config", false)
-                        Elements.Labels.ConfigAutoloadLabel:Set(string.format("Autoload: %s", tostring(SelectedConfig)))
+                        if not getgenv().TWRuLangEn then
+                            Elements.Labels.ConfigAutoloadLabel:Set(string.format("Autoload: %s", tostring(SelectedConfig)))
+                        else
+                            Elements.Labels.ConfigAutoloadLabel:Set(string.format("автозагрузка: %s", tostring(SelectedConfig)))
+                        end
                     end
                 })
 
                 Elements.Sections.ConfigSavingSection:CreateButton({
                     Name = "Remove Autoload",
+                    Flag = "ConfigRemoveAutoloadButton",
                     DoubleTap = true,
                     Callback = function()
                         MakeConfigAutoload(SelectedConfig, "Config", true)
-                        Elements.Labels.ConfigAutoloadLabel:Set("Autoload: None")
+                        if not getgenv().TWRuLangEn then
+                            Elements.Labels.ConfigAutoloadLabel:Set("Autoload: None")
+                        else
+                            Elements.Labels.ConfigAutoloadLabel:Set("автозагрузка: нет")
+                        end
                     end
                 })
 
@@ -418,17 +506,19 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 Elements.Sections.ConfigSavingSection:CreateButton({
                     Name = "Refresh List",
+                    Flag = "ConfigRefreshButton",
                     Callback = function()
                         Elements.Dropdowns.ConfigListImport:Refresh(GetConfigs("Config"))
                         Elements.Dropdowns.ConfigListSave:Refresh(GetConfigs("Config"))
                     end
                 })
 
-            Elements.Sections.ConfigImportSection = Elements.Tabs.ConfigTab:CreateSection({ Name = "Export & Import", Side = "Right", Group = "SaveImportConfig" })
+            Elements.Sections.ConfigImportSection = Elements.Tabs.ConfigTab:CreateSection({ Name = "Export & Import", Side = "Right", Group = "SaveImportConfig", Flag = "ConfigImportSection"  })
                 Elements.Sections.ConfigImportSection:CreateDividier()
 
                 Elements.Dropdowns.ConfigListImport = Elements.Sections.ConfigImportSection:CreateDropdown({
                     Name = "Config List",
+                    Flag = "ConfigListImportDropdown",
                     Options = GetConfigs("Config"),
                     Callback = function(Option) 
                         SelectedConfig = Option
@@ -437,6 +527,7 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 Elements.Sections.ConfigImportSection:CreateTextbox({
                     Name = "Config Name",
+                    Flag = "ConfigImportNameTextbox",
                     Callback = function(Text)
                         Text = Text:gsub(" ", "_")
                         ConfigName = Text
@@ -445,6 +536,7 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 Elements.Sections.ConfigImportSection:CreateTextbox({
                     Name = "Config (Import)",
+                    Flag = "ConfigImportTextbox",
                     Callback = function(Text)
                         ConfigToImport = Text
                     end
@@ -454,6 +546,7 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 Elements.Sections.ConfigImportSection:CreateButton({
                     Name = "Import",
+                    Flag = "ConfigImportButton",
                     DoubleTap = true,
                     Callback = function()
                         if ConfigToImport == "" then
@@ -475,6 +568,7 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 Elements.Sections.ConfigImportSection:CreateButton({
                     Name = "Export",
+                    Flag = "ConfigExportButton",
                     DoubleTap = true,
                     Callback = function()
                         if SelectedConfig == "" then 
@@ -494,13 +588,14 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 Elements.Sections.ConfigImportSection:CreateButton({
                     Name = "Refresh List",
+                    Flag = "ConfigImportRefreshButton",
                     Callback = function()
                         Elements.Dropdowns.ConfigListImport:Refresh(GetConfigs("Config"))
                         Elements.Dropdowns.ConfigListSave:Refresh(GetConfigs("Config"))
                     end
                 })
 
-            Elements.Sections.NotifySection = Elements.Tabs.ConfigTab:CreateSection({ Name = "Notifications", Side = "Left" })
+            Elements.Sections.NotifySection = Elements.Tabs.ConfigTab:CreateSection({ Name = "Notifications", Side = "Left", Flag = "NotifySection"  })
                 Elements.Sections.NotifySection:CreateDividier()
 
                 Elements.Sections.NotifySection:CreateToggle({
@@ -525,6 +620,7 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 Elements.Sections.NotifySection:CreateDropdown({
                     Name = "Sounds List",
+                    Flag = "SoundsListDropdown",
                     Options = {
                         "TheWorst ((default))", "Neverlose", 
                         "CS:GO Headshot", "Half-life button", 
@@ -551,7 +647,7 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
                     end
                 })
 
-            Elements.Sections.TaskbarSettingsSection = Elements.Tabs.ConfigTab:CreateSection({ Name = "Taskbar", Side = "Left" })
+            Elements.Sections.TaskbarSettingsSection = Elements.Tabs.ConfigTab:CreateSection({ Name = "Taskbar", Side = "Left", Flag = "TaskbarSettingsSection"  })
                 Elements.Sections.TaskbarSettingsSection:CreateDividier()
 
                 Elements.Sections.TaskbarSettingsSection:CreateToggle({
@@ -590,10 +686,10 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 Elements.Sections.TaskbarSettingsSection:CreateDropdown({
                     Name = "Watermark Config",
+                    Flag = "WatermarkConfigDropdown",
                     Options = {"Enabled", "Script", "Name", "FPS", "Ping"},
                     Multi = true,
                     Default = {"Enabled", "Script", "FPS", "Ping"},
-                    Flag = "WatermarkConfigDropdown",
                     Callback = function(Options)
                         local ConfigSet = {
                             Enabled = false,
@@ -623,15 +719,15 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 Elements.Sections.TaskbarSettingsSection:CreateDropdown({
                     Name = "Mode",
+                    Flag = "ModeDropdown",
                     Options = {"Windows", "OneWindow"},
                     Default = "Windows",
-                    Flag = "ModeDropdown",
                     Callback = function(Option)
                         Taskbar:SetMode(Option)
                     end
                 })
 
-            Elements.Sections.OtherSection = Elements.Tabs.ConfigTab:CreateSection({ Name = "Mouse", Side = "Left" })
+            Elements.Sections.OtherSection = Elements.Tabs.ConfigTab:CreateSection({ Name = "Mouse", Side = "Left", Flag = "OtherSection"  })
                 Elements.Sections.OtherSection:CreateDividier()
 
                 Elements.Sections.OtherSection:CreateToggle({
@@ -668,12 +764,13 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
                     end
                 })
 
-        Elements.Tabs.ThemeTab = Elements.Window:CreateTab({ Name = "Theme" })
-            Elements.Sections.ThemeSavingSection = Elements.Tabs.ThemeTab:CreateSection({ Name = "Save", Side = "Right", Group = "SaveImportTheme" })
+        Elements.Tabs.ThemeTab = Elements.Window:CreateTab({ Name = "Theme", Flag = "ThemeTab"  })
+            Elements.Sections.ThemeSavingSection = Elements.Tabs.ThemeTab:CreateSection({ Name = "Save", Side = "Right", Group = "SaveImportTheme", Flag = "ThemeSavingSection"  })
                 Elements.Sections.ThemeSavingSection:CreateDividier()
 
                 Elements.Dropdowns.ThemesListSave = Elements.Sections.ThemeSavingSection:CreateDropdown({
                     Name = "Themes List",
+                    Flag = "ThemesListSaveDropdown",
                     Options = GetConfigs("Theme"),
                     Callback = function(Option) 
                         SelectedTheme = Option
@@ -682,6 +779,7 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 Elements.Sections.ThemeSavingSection:CreateTextbox({
                     Name = "Theme Name",
+                    Flag = "ThemeNameTextbox",
                     Callback = function(Text)
                         Text = Text:gsub(" ", "_")
                         ThemeName = Text
@@ -692,6 +790,7 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 Elements.Sections.ThemeSavingSection:CreateButton({
                     Name = "Load",
+                    Flag = "ThemeLoadButton",
                     Callback = function()
                         if SelectedTheme == "" then 
                             Taskbar:CreateNotification({ Name = "Select a Theme", Description = "Use 'Themes List'", Group = "SelectAConfigNotify" })
@@ -706,6 +805,7 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 Elements.Sections.ThemeSavingSection:CreateButton({
                     Name = "Save",
+                    Flag = "ThemeSaveButton",
                     DoubleTap = true,
                     Callback = function()
                         if ThemeName == "" then 
@@ -723,6 +823,7 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 Elements.Sections.ThemeSavingSection:CreateButton({
                     Name = "Overwrite",
+                    Flag = "ThemeOverwriteButton",
                     DoubleTap = true,
                     Callback = function()
                         if SelectedTheme == "" then 
@@ -740,6 +841,7 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 Elements.Sections.ThemeSavingSection:CreateButton({
                     Name = "Rename",
+                    Flag = "ThemeRenameButton",
                     DoubleTap = true,
                     Callback = function()
                         if ThemeName == "" then 
@@ -768,6 +870,7 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 Elements.Sections.ThemeSavingSection:CreateButton({
                     Name = "Delete",
+                    Flag = "ThemeDeleteButton",
                     DoubleTap = true,
                     Callback = function()
                         if SelectedTheme == "" then 
@@ -788,24 +891,35 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
                     Name = string.format(
                         "Autoload: %s", 
                         ((JSONDecode("TheWorstUIV2/Autoload/Autoload.json") or {}).Theme) or "None"
-                    )
+                    ),
+                    Flag = "ThemeAutoloadLabel"
                 })
 
                 Elements.Sections.ThemeSavingSection:CreateButton({
                     Name = "Add To Autoload",
+                    Flag = "ThemeAddAutoloadButton",
                     DoubleTap = true,
                     Callback = function()
                         MakeConfigAutoload(SelectedTheme, "Theme", false)
-                        Elements.Labels.ThemeAutoloadLabel:Set(string.format("Autoload: %s", SelectedTheme))
+                        if not getgenv().TWRuLangEn then
+                            Elements.Labels.ThemeAutoloadLabel:Set(string.format("Autoload: %s", SelectedTheme))
+                        else
+                            Elements.Labels.ThemeAutoloadLabel:Set(string.format("автозагрузка: %s", SelectedTheme))
+                        end
                     end
                 })
 
                 Elements.Sections.ThemeSavingSection:CreateButton({
                     Name = "Remove Autoload",
+                    Flag = "ThemeRemoveAutoloadButton",
                     DoubleTap = true,
                     Callback = function()
                         MakeConfigAutoload(SelectedTheme, "Theme", true)
-                        Elements.Labels.ThemeAutoloadLabel:Set("Autoload: None")
+                        if not getgenv().TWRuLangEn then
+                            Elements.Labels.ThemeAutoloadLabel:Set("Autoload: None")
+                        else
+                            Elements.Labels.ThemeAutoloadLabel:Set("автозагрузка: нет")
+                        end
                     end
                 })
 
@@ -813,17 +927,19 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 Elements.Sections.ThemeSavingSection:CreateButton({
                     Name = "Refresh List",
+                    Flag = "ThemeRefreshButton",
                     Callback = function()
                         Elements.Dropdowns.ThemesListImport:Refresh(GetConfigs("Theme"))
                         Elements.Dropdowns.ThemesListSave:Refresh(GetConfigs("Theme"))
                     end
                 })
 
-            Elements.Sections.ThemeImportSection = Elements.Tabs.ThemeTab:CreateSection({ Name = "Export & Import", Side = "Right", Group = "SaveImportTheme" })
+            Elements.Sections.ThemeImportSection = Elements.Tabs.ThemeTab:CreateSection({ Name = "Export & Import", Side = "Right", Group = "SaveImportTheme", Flag = "ThemeImportSection"  })
                 Elements.Sections.ThemeImportSection:CreateDividier()
 
                 Elements.Dropdowns.ThemesListImport = Elements.Sections.ThemeImportSection:CreateDropdown({
                     Name = "Theme List",
+                    Flag = "ThemesListImportDropdown",
                     Options = GetConfigs("Theme"),
                     Callback = function(Option) 
                         SelectedTheme = Option
@@ -832,6 +948,7 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 Elements.Sections.ThemeImportSection:CreateTextbox({
                     Name = "Theme Name",
+                    Flag = "ThemeImportNameTextbox",
                     Callback = function(Text)
                         Text = Text:gsub(" ", "_")
                         ThemeName = Text
@@ -840,6 +957,7 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 Elements.Sections.ThemeImportSection:CreateTextbox({
                     Name = "Theme (Import)",
+                    Flag = "ThemeImportTextbox",
                     Callback = function(Text)
                         ThemeToImport = Text
                     end
@@ -849,6 +967,7 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 Elements.Sections.ThemeImportSection:CreateButton({
                     Name = "Import",
+                    Flag = "ThemeImportButton",
                     DoubleTap = true,
                     Callback = function()
                         if ThemeToImport == "" then
@@ -870,6 +989,7 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 Elements.Sections.ThemeImportSection:CreateButton({
                     Name = "Export",
+                    Flag = "ThemeExportButton",
                     DoubleTap = true,
                     Callback = function()
                         if SelectedTheme == "" then 
@@ -889,13 +1009,14 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 Elements.Sections.ThemeImportSection:CreateButton({
                     Name = "Refresh List",
+                    Flag = "ThemeImportRefreshButton",
                     Callback = function()
                         Elements.Dropdowns.ThemesListImport:Refresh(GetConfigs("Theme"))
                         Elements.Dropdowns.ThemesListSave:Refresh(GetConfigs("Theme"))
                     end
                 })
 
-            Elements.Sections.ThemeEditSection = Elements.Tabs.ThemeTab:CreateSection({ Name = "General", Side = "Left" })
+            Elements.Sections.ThemeEditSection = Elements.Tabs.ThemeTab:CreateSection({ Name = "General", Side = "Left", Flag = "ThemeEditSection"  })
                 Elements.Sections.ThemeEditSection:CreateDividier()
 
                 Elements.Sections.ThemeEditSection:CreateColorpicker({
@@ -1033,12 +1154,13 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
                     end
                 })
 
-        Elements.Tabs.BackgroundTab = Elements.Window:CreateTab({ Name = "Background" })
-            Elements.Sections.SavingBackgroundSection = Elements.Tabs.BackgroundTab:CreateSection({ Name = "Save", Side = "Right" })
+        Elements.Tabs.BackgroundTab = Elements.Window:CreateTab({ Name = "Background", Flag = "BackgroundTab"  })
+            Elements.Sections.SavingBackgroundSection = Elements.Tabs.BackgroundTab:CreateSection({ Name = "Save", Side = "Right", Flag = "SavingBackgroundSection"  })
                 Elements.Sections.SavingBackgroundSection:CreateDividier()
 
                 Elements.Dropdowns.BackgroundsListSave = Elements.Sections.SavingBackgroundSection:CreateDropdown({
                     Name = "Images List",
+                    Flag = "BackgroundsListSaveDropdown",
                     Options = GetConfigs("Background"),
                     Callback = function(Option) 
                         SelectedBackground = Option
@@ -1047,6 +1169,7 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 Elements.Sections.SavingBackgroundSection:CreateTextbox({
                     Name = "Image Name",
+                    Flag = "BackgroundNameTextbox",
                     Callback = function(Text)
                         Text = Text:gsub(" ", "_")
                         BackgroundName = Text
@@ -1055,6 +1178,7 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 Elements.Sections.SavingBackgroundSection:CreateTextbox({
                     Name = "Image Link",
+                    Flag = "BackgroundImageLinkTextbox",
                     Callback = function(Text)
                         ImageLink = Text
                     end
@@ -1064,6 +1188,7 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 Elements.Sections.SavingBackgroundSection:CreateButton({
                     Name = "Load",
+                    Flag = "BackgroundLoadButton",
                     Callback = function()
                         if SelectedBackground == "" then 
                             Taskbar:CreateNotification({ Name = "Select an Image", Description = "Use 'Images List'", Group = "SelectAConfigNotify" })
@@ -1078,6 +1203,7 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 Elements.Sections.SavingBackgroundSection:CreateButton({
                     Name = "Save",
+                    Flag = "BackgroundSaveButton",
                     DoubleTap = true,
                     Callback = function()
                         if BackgroundName == "" then 
@@ -1094,6 +1220,7 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 Elements.Sections.SavingBackgroundSection:CreateButton({
                     Name = "Delete",
+                    Flag = "BackgroundDeleteButton",
                     DoubleTap = true,
                     Callback = function()
                         if SelectedBackground == "" then 
@@ -1113,24 +1240,35 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
                     Name = string.format(
                         "Autoload: %s", 
                         ((JSONDecode("TheWorstUIV2/Autoload/Autoload.json") or {}).Background) or "None"
-                    )
+                    ),
+                    Flag = "BackgroundAutoloadLabel"
                 })
 
                 Elements.Sections.SavingBackgroundSection:CreateButton({
                     Name = "Add To Autoload",
+                    Flag = "BackgroundAddAutoloadButton",
                     DoubleTap = true,
                     Callback = function()
                         MakeConfigAutoload(SelectedBackground, "Background", false)
-                        Elements.Labels.ConfigAutoloadLabel:Set(string.format("Autoload: %s", SelectedBackground))
+                        if not getgenv().TWRuLangEn then
+                            Elements.Labels.ConfigAutoloadLabel:Set(string.format("Autoload: %s", SelectedBackground))
+                        else
+                            Elements.Labels.ConfigAutoloadLabel:Set(string.format("автозагрузка: %s", SelectedBackground))
+                        end
                     end
                 })
 
                 Elements.Sections.SavingBackgroundSection:CreateButton({
                     Name = "Remove Autoload",
+                    Flag = "BackgroundRemoveAutoloadButton",
                     DoubleTap = true,
                     Callback = function()
                         MakeConfigAutoload(SelectedBackground, "Background", true)
-                        Elements.Labels.ConfigAutoloadLabel:Set("Autoload: None")
+                        if not getgenv().TWRuLangEn then
+                            Elements.Labels.ConfigAutoloadLabel:Set("Autoload: None")
+                        else
+                            Elements.Labels.ConfigAutoloadLabel:Set("автозагрузка: нет")
+                        end
                     end
                 })
 
@@ -1138,12 +1276,13 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
                 Elements.Sections.SavingBackgroundSection:CreateButton({
                     Name = "Refresh List",
+                    Flag = "BackgroundRefreshButton",
                     Callback = function()
                         Elements.Dropdowns.BackgroundsListSave:Refresh(GetConfigs("Background"))
                     end
                 })
             
-            Elements.Sections.EditBackgroundSection = Elements.Tabs.BackgroundTab:CreateSection({ Name = "Edit Background", Side = "Left" })
+            Elements.Sections.EditBackgroundSection = Elements.Tabs.BackgroundTab:CreateSection({ Name = "Edit Background", Side = "Left", Flag = "EditBackgroundSection"  })
                 Elements.Sections.EditBackgroundSection:CreateDividier()
 
                 Elements.Sliders.BackgroundTransparencySlider = Elements.Sections.EditBackgroundSection:CreateSlider({
@@ -1164,6 +1303,87 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
                     end
                 })
 
+                Elements.Toggles.SnowflakesToggle = Elements.Sections.EditBackgroundSection:CreateToggle({
+                    Name = "Snowflakes",
+                    Default = false,
+                    Flag = "SnowflakesToggleSettingsWindow",
+                    Callback = function(Bool)
+                        if not getgenv().SettingsWindowLoaded then return end
+                        Taskbar:SetSnowflakes({
+                            Enabled = Bool,
+                            Speed = UI.Flags.SnowflakesSpeedSliderSettingsWindow.Value,
+                            Amount = UI.Flags.SnowflakesAmountSliderSettingsWindow.Value,
+                            Size = UI.Flags.SnowflakesSizeSliderSettingsWindow.Value,
+                            Transparency = UI.Flags.SnowflakesTransparencySliderSettingsWindow.Value
+                        })
+                    end
+                })
+
+                Elements.Toggles.SnowflakesToggle:CreateSlider({
+                    Name = "Speed",
+                    Min = 0.1,
+                    Max = 5,
+                    Default = 1,
+                    Increment = 0.1,
+                    Flag = "SnowflakesSpeedSliderSettingsWindow",
+                    Callback = function(Value)
+                        if not getgenv().SettingsWindowLoaded then return end
+                        Taskbar:SetSnowflakes({Enabled = UI.Flags.SnowflakesToggleSettingsWindow.Value, Speed = Value, Amount = UI.Flags.SnowflakesAmountSliderSettingsWindow.Value, Size = UI.Flags.SnowflakesSizeSliderSettingsWindow.Value, Transparency = UI.Flags.SnowflakesTransparencySliderSettingsWindow.Value})
+                    end
+                })
+
+                Elements.Toggles.SnowflakesToggle:CreateSlider({
+                    Name = "Amount",
+                    Min = 1,
+                    Max = 150,
+                    Default = 30,
+                    Increment = 1,
+                    Flag = "SnowflakesAmountSliderSettingsWindow",
+                    Callback = function(Value)
+                        if not getgenv().SettingsWindowLoaded then return end
+                        Taskbar:SetSnowflakes({Enabled = UI.Flags.SnowflakesToggleSettingsWindow.Value, Speed = UI.Flags.SnowflakesSpeedSliderSettingsWindow.Value, Amount = Value, Size = UI.Flags.SnowflakesSizeSliderSettingsWindow.Value, Transparency = UI.Flags.SnowflakesTransparencySliderSettingsWindow.Value})
+                    end
+                })
+
+                Elements.Toggles.SnowflakesToggle:CreateSlider({
+                    Name = "Size",
+                    Min = 2,
+                    Max = 10,
+                    Default = 4,
+                    Increment = 1,
+                    Flag = "SnowflakesSizeSliderSettingsWindow",
+                    Callback = function(Value)
+                        if not getgenv().SettingsWindowLoaded then return end
+                        Taskbar:SetSnowflakes({Enabled = UI.Flags.SnowflakesToggleSettingsWindow.Value, Speed = UI.Flags.SnowflakesSpeedSliderSettingsWindow.Value, Amount = UI.Flags.SnowflakesAmountSliderSettingsWindow.Value, Size = Value, Transparency = UI.Flags.SnowflakesTransparencySliderSettingsWindow.Value})
+                    end
+                })
+
+                Elements.Toggles.SnowflakesToggle:CreateSlider({
+                    Name = "Transparency",
+                    Min = 0,
+                    Max = 1,
+                    Default = 0.3,
+                    Increment = 0.01,
+                    Flag = "SnowflakesTransparencySliderSettingsWindow",
+                    Callback = function(Value)
+                        if not getgenv().SettingsWindowLoaded then return end
+                        Taskbar:SetSnowflakes({Enabled = UI.Flags.SnowflakesToggleSettingsWindow.Value, Speed = UI.Flags.SnowflakesSpeedSliderSettingsWindow.Value, Amount = UI.Flags.SnowflakesAmountSliderSettingsWindow.Value, Size = UI.Flags.SnowflakesSizeSliderSettingsWindow.Value, Transparency = Value})
+                    end
+                })
+
+                Elements.Toggles.SnowflakesToggle:CreateSlider({
+                    Name = "Wobble",
+                    Min = 0,
+                    Max = 20,
+                    Default = 8,
+                    Increment = 0.5,
+                    Flag = "SnowflakesWobbleSliderSettingsWindow",
+                    Callback = function(Value)
+                        if not getgenv().SettingsWindowLoaded then return end
+                        Taskbar:SetSnowflakes({Enabled = UI.Flags.SnowflakesToggleSettingsWindow.Value, Speed = UI.Flags.SnowflakesSpeedSliderSettingsWindow.Value, Amount = UI.Flags.SnowflakesAmountSliderSettingsWindow.Value, Size = UI.Flags.SnowflakesSizeSliderSettingsWindow.Value, Transparency = UI.Flags.SnowflakesTransparencySliderSettingsWindow.Value, Wobble = Value})
+                    end
+                })
+
                 do
                     local Config = JSONDecode("TheWorstUIV2/Backgrounds/Config.json")
                     Elements.Sliders.BackgroundTransparencySlider:Set(Config and Config.Transparency or 0.1)
@@ -1171,6 +1391,7 @@ function SettingsWindow:CreateWindow(FilesConfig: { Folder: string, GameName: st
 
 
     getgenv().SettingsWindowLoaded = true
+    return Elements
 end
 
 function SettingsWindow:LoadAutoloadConfigs() CheckAllFiles()
@@ -1202,6 +1423,10 @@ function SettingsWindow:LoadAutoloadConfigs() CheckAllFiles()
     Data[PlaceId] = Data[PlaceId] or {}
 
     local DataToSave = Data
+
+    local SaveFile = "TheWorstUIV2/SizesAndPositions/Windows.json"
+    local Data = JSONDecode(SaveFile) or {}
+    local PlaceId = tostring(game.PlaceId)
 
     for _, Window in UI.Windows do
         Window.Frame:GetPropertyChangedSignal("AbsolutePosition"):Connect(function()
