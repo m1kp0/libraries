@@ -82,7 +82,7 @@ end
                 Font = Enum.Font.Code,
                 TextColor = Color3.fromRGB(240, 240, 240),
                 TextTransparency = 0,
-                
+
                 LittleFont = Enum.Font.Code,
                 LittleTextColor = Color3.fromRGB(240, 240, 240),
                 LittleTextTransparency = 0.5,
@@ -219,9 +219,9 @@ end
             Element = Instance.new("ImageLabel")
             Element.Name = "BackgroundImage"
             Element.Size = UDim2.new(1, 0, 1, 0)
-            Element.Image = ""
+            Element.Image = UI.BackgroundImage or ""
             Element.BackgroundTransparency = 1
-            Element.ImageTransparency = 0
+            Element.ImageTransparency = UI.BackgroundTransparency or 0
             Element.ZIndex = -200
             Element.ScaleType = Enum.ScaleType.Crop
 
@@ -230,6 +230,7 @@ end
             UICorner.Parent = Element
 
             UI.Backgrounds[#UI.Backgrounds+1] = Element
+
         else
             Element = Instance.new(Name)
         end
@@ -285,6 +286,15 @@ end
         Sound.SoundId = tostring(SoundId):match("rbxassetid://") and tostring(SoundId) or "rbxassetid://"..tostring(SoundId)
         Sound.Volume = Volume
         Sound:Play()
+    end
+
+    local function UpdateSearchName(Frame: string, Name: string)
+        for _, Element in UI.SearchElements do
+            if Element.Frame == Frame then
+                Element.Name = Name:lower()
+                break
+            end
+        end
     end
 
 -- Module Functions
@@ -472,6 +482,12 @@ end
                         })
                     })
                 })
+
+                UI.TaskbarSnowflakesFolder = Instance.new("Folder")
+                UI.TaskbarSnowflakesFolder.Name = "Snowflakes"
+                UI.TaskbarSnowflakesFolder.Parent = MainFrame
+
+                UI.TaskbarFrame = MainFrame.MainFakeCenterFrame
 
                 local StartFrame = CreateElement("RoundFrame", {
                     Name = "StartMainFrame",
@@ -689,6 +705,8 @@ end
                     CreateElement("BackgroundImage")
                 })
 
+                UI.WatermarkFrame = WatermarkFrame
+
                 do -- Dragging
                     local Dragging, DragInput, MousePos, FramePos = false
                     AddConnection(WatermarkFrame.InputBegan, function(Input)
@@ -766,6 +784,7 @@ end
                             table.insert(Parts, tostring(TextParts["Ping"]).." ms")
                         end
 
+                        if not WatermarkFrame or not WatermarkFrame:FindFirstChild("NameText") or not WatermarkFrame.Parent then break end
                         WatermarkFrame.NameText.Text = table.concat(Parts, " | ")
 
                         task.wait(0.5)
@@ -833,7 +852,7 @@ end
                         StartFrame.AllParentFakeFrame.CanvasSize = UDim2.new(0, 0, 0, AbsoluteContentSize.Y)
                     end)
                 end
-                    
+
             -- Clock
                 do
                     local ClockText = MainFrame.MainFakeCenterFrame.TrayFrame.FakeTrayFrame.ClockFrame.Clock
@@ -995,27 +1014,25 @@ end
                         end)
                     end
 
-                    do -- Search 
+                    do -- Search
                         local SearchBox = StartFrame.AllParentFakeFrame.SearchFrame.SearchBox
                         local AlreadyClosed = false
                         local FoundElements = {}
-                        local Text = SearchBox.Text
-                        local IsSearching = false
 
-                        AddConnection(SearchBox.FocusLost, function()
-                            task.wait()
+                        AddConnection(SearchBox:GetPropertyChangedSignal("Text"), function()
+                            local Text = SearchBox.Text:lower()
 
-                            Text = SearchBox.Text
-
-                            for _, Element in StartFrame.AllParentFakeFrame:GetChildren() do 
+                            for _, Element in StartFrame.AllParentFakeFrame:GetChildren() do
                                 if Element.Name ~= "FoundElement" then continue end
                                 Element:Destroy()
                             end
+
                             table.clear(FoundElements)
 
                             if Text ~= "" then
                                 if not AlreadyClosed then
                                     AlreadyClosed = true
+
                                     for _, Element in StartFrame.AllParentFakeFrame:GetChildren() do
                                         if Element.Name == "UIListLayout" or Element.Name == "SearchFrame" or Element.Name == "StatusFrame" then continue end
                                         Element.Visible = false
@@ -1025,16 +1042,16 @@ end
                                 AlreadyClosed = false
 
                                 for _, Element in StartFrame.AllParentFakeFrame:GetChildren() do
-                                    if Element.Name ~= "UIListLayout" then Element.Visible = true end
+                                    if Element.Name ~= "UIListLayout" then
+                                        Element.Visible = true
+                                    end
                                 end
 
                                 return
-                            end 
+                            end
 
-                            local OldElementPosition = 0
-                            for i, Element in UI.SearchElements do
-                                if i % 10 == 0 then task.wait(); end
-                                if not Element.Name:find(Text, 1, true) then continue end
+                            for _, Element in UI.SearchElements do
+                                if not Element.Name:lower():find(Text, 1, true) then continue end
 
                                 local ButtonFrame = CreateElement("TextButton", {
                                     Name = "FoundElement",
@@ -1042,7 +1059,7 @@ end
                                     Parent = StartFrame.AllParentFakeFrame,
                                     BackgroundColor3 = Theme.ElementsColor,
                                     BackgroundTransparency = Theme.ElementsTransparency,
-                                    Visible = false,
+                                    Visible = true,
                                     Text = "",
                                     AutoButtonColor = false,
                                     BorderSizePixel = 0
@@ -1070,31 +1087,31 @@ end
                                         AnchorPoint = Vector2.new(0.5, 0.5),
                                         BackgroundTransparency = 1,
                                         ImageTransparency = Theme.LittleTextTransparency,
-                                        Image = "rbxassetid://10709768347",
+                                        Image = "rbxassetid://10709768347"
                                     })
                                 })
 
-                                local RealWindow = UI.ScreenGui.WindowsFolder[Element.Window]
-                                local SectionsHolderFrame = RealWindow.Holder.TabFrame.SectionsHolderFrame
-                                local ElementsHolderFrame = Element.Side == "Left" and SectionsHolderFrame.FakeDescendantClipperFrameLeft.LeftHolderFrame or SectionsHolderFrame.FakeDescendantClipperFrameRight.RightHolderFrame
+                                local ElementsHolderFrame = Element.Frame:FindFirstAncestorWhichIsA("ScrollingFrame")
 
-                                local ElementPosition = OldElementPosition + Element.Frame.AbsoluteSize.Y
-                                OldElementPosition = ElementPosition
-                                
                                 AddConnection(ButtonFrame.MouseButton1Up, function()
+                                    if not ElementsHolderFrame or not ElementsHolderFrame.Parent then return end
+
                                     Taskbar:ToggleWindow(Element.Window, true)
                                     task.wait(0.1)
 
                                     local AbsolutePosition = Element.Frame.AbsolutePosition
                                     local ElementsHolderPosition = ElementsHolderFrame.AbsolutePosition
-                                    local TargetPosition = Vector2.new(0, AbsolutePosition.Y - ElementsHolderPosition.Y - ElementsHolderFrame.AbsoluteSize.Y / 2 + Element.Frame.AbsoluteSize.Y / 2)
 
-                                    ElementsHolderFrame.CanvasPosition = Vector2.new(0, 0)
-                                    task.wait(.1)
+                                    local TargetPosition = AbsolutePosition.Y - ElementsHolderPosition.Y
+                                        - ElementsHolderFrame.AbsoluteSize.Y / 2
+                                        + Element.Frame.AbsoluteSize.Y / 2
+
                                     PlayTween(ElementsHolderFrame, 0.5, {
                                         CanvasPosition = Vector2.new(
-                                            0, math.clamp(
-                                                TargetPosition.Y, 0, 
+                                            0,
+                                            math.clamp(
+                                                ElementsHolderFrame.CanvasPosition.Y + TargetPosition,
+                                                0,
                                                 math.max(0, ElementsHolderFrame.AbsoluteCanvasSize.Y - ElementsHolderFrame.AbsoluteSize.Y)
                                             )
                                         )
@@ -1116,14 +1133,16 @@ end
                                     end)
                                 end)
 
-                                AddConnection(ButtonFrame.MouseEnter, function() ButtonFrame.NameText.TextSize = 17 end)
-                                AddConnection(ButtonFrame.MouseLeave, function() ButtonFrame.NameText.TextSize = 16 end)
+                                AddConnection(ButtonFrame.MouseEnter, function()
+                                    ButtonFrame.NameText.TextSize = 17
+                                end)
 
-                                FoundElements[#FoundElements+1] = ButtonFrame
+                                AddConnection(ButtonFrame.MouseLeave, function()
+                                    ButtonFrame.NameText.TextSize = 16
+                                end)
+
+                                FoundElements[#FoundElements + 1] = ButtonFrame
                             end
-                            OldElementPosition = 0
-
-                            for _, Element in FoundElements do Element.Visible = true end
                         end)
                     end
 
@@ -1143,6 +1162,7 @@ end
                             WindowConfig.BackgroundImage = WindowConfig.BackgroundImage or ""
                             WindowConfig.Name = WindowConfig.Name or "Window"
                             WindowConfig.Description = WindowConfig.Description or "Description"
+                            WindowConfig.Flag = WindowConfig.Flag or string_format("%sWindow", WindowConfig.Name)
 
                             local View = workspace.CurrentCamera.ViewportSize
                             local Window = { 
@@ -1156,7 +1176,9 @@ end
                                 TabButtons = {},
                                 Frame = nil,
                                 WindowName = WindowConfig.Name,
-                                ContextMenuOpen = false
+                                Name = WindowConfig.Name,
+                                ContextMenuOpen = false,
+                                Type = "Window"
                             }
 
                             Window.OldPosition = UDim2.new(
@@ -1516,42 +1538,102 @@ end
                             end)
 
                         -- Functions
-                            local WindowOpen, MouseWasUnlocked = false, false
+                            local WindowOpen = false
+                            local SavedWindowScrollPositions = {}
+
+                            local function SaveWindowScrollPositions()
+                                table.clear(SavedWindowScrollPositions)
+
+                                for _, Element in WindowFrame:GetDescendants() do
+                                    if not Element:IsA("ScrollingFrame") then continue end
+
+                                    SavedWindowScrollPositions[Element] = Element.CanvasPosition
+                                end
+                            end
+
+                            local function RestoreWindowScrollPositions()
+                                task.wait()
+                                task.wait()
+
+                                for Element, Position in SavedWindowScrollPositions do
+                                    if not Element or not Element.Parent then continue end
+
+                                    Element.CanvasPosition = Position
+                                end
+                            end
+
+                            local function IsAnotherWindowOpen()
+                                for _, OtherWindow in UI.Windows do
+                                    if OtherWindow == Window then continue end
+                                    if OtherWindow.Opened then return true end
+                                end
+
+                                return false
+                            end
+
+                            local function UpdateMouseState()
+                                UI.MouseState = UI.MouseState or {}
+
+                                if IsAnotherWindowOpen() then
+                                    Serv.UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+                                    Serv.UserInputService.MouseIconEnabled = true
+                                    return
+                                end
+
+                                if Window.Opened then
+                                    if not UI.MouseState.Saved then
+                                        UI.MouseState.Saved = true
+                                        UI.MouseState.Behavior = Serv.UserInputService.MouseBehavior
+                                        UI.MouseState.IconEnabled = Serv.UserInputService.MouseIconEnabled
+                                    end
+
+                                    Serv.UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+                                    Serv.UserInputService.MouseIconEnabled = true
+                                    return
+                                end
+
+                                if UI.MouseState.Saved then
+                                    Serv.UserInputService.MouseBehavior = UI.MouseState.Behavior
+                                    Serv.UserInputService.MouseIconEnabled = UI.MouseState.IconEnabled
+                                    UI.MouseState.Saved = false
+                                end
+                            end
 
                             function Window:Toggle(Open: boolean)
                                 if UI.OneWindowEnabled then return end
-                                if Open then
-                                    if UI.WindowsSettings.AutoUnlockMouse then
-                                        MouseWasUnlocked = true
-                                        RemoveConnection("MouseUnlockAutoConnection")
-                                        AddConnection(Serv.RunService.RenderStepped, function()
-                                            if Serv.UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then return end
-                                            Serv.UserInputService.MouseBehavior = Enum.MouseBehavior.Default
-                                            Serv.UserInputService.MouseIconEnabled = true
-                                        end, "MouseUnlockAutoConnection")
-                                    end
 
+                                if Open then
+                                    UpdateMouseState()
                                     task.delay(0.02, function()
                                         WindowFrame.Visible = Window.Opened
                                     end)
 
-                                    local Tween = PlayTween(WindowFrame, {0.2, "Quad", "Out"}, { 
-                                        Size = Window.OldSize, 
-                                        Position = Window.OldPosition 
-                                    }); Tween.Completed:Once(function() WindowOpen = true; Window.CanSaveSize = true end)
+                                    local Tween = PlayTween(WindowFrame, {0.2, "Quad", "Out"}, {
+                                        Size = Window.OldSize,
+                                        Position = Window.OldPosition
+                                    })
+
+                                    Tween.Completed:Once(function()
+                                        if not Window.Opened then return end
+
+                                        RestoreWindowScrollPositions()
+
+                                        WindowOpen = true
+                                        Window.CanSaveSize = true
+                                        UpdateMouseState()
+                                    end)
                                 else
-                                    if MouseWasUnlocked then
-                                        RemoveConnection("MouseUnlockAutoConnection")
-                                        Serv.UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
-                                        Serv.UserInputService.MouseIconEnabled = false
-                                    end
+                                    SaveWindowScrollPositions()
 
                                     Window.CanSaveSize = false
                                     WindowOpen = false
-                                    PlayTween(WindowFrame, {0.2, "Quad", "Out"}, { 
-                                        Size = UDim2.new(0, 0, 0, 0), 
-                                        Position = UDim2.new(0, TaskbarIcon.AbsolutePosition.X, 1, 0) 
+                                    UpdateMouseState()
+
+                                    PlayTween(WindowFrame, {0.2, "Quad", "Out"}, {
+                                        Size = UDim2.new(0, 0, 0, 0),
+                                        Position = UDim2.new(0, TaskbarIcon.AbsolutePosition.X, 1, 0)
                                     })
+
                                     task.wait(0.12)
                                     WindowFrame.Visible = Window.Opened
                                 end
@@ -1647,8 +1729,9 @@ end
                                     TabConfig = TabConfig or {}
                                     TabConfig.Name = TabConfig.Name or "Tab"
                                     TabConfig.Icon = TabConfig.Icon or "Tab"
+                                    TabConfig.Flag = TabConfig.Flag or string_format("%sTab", TabConfig.Name)
 
-                                    local Tab = { Name = TabConfig.Name, Sections = {}, SectionsButton = {} }
+                                    local Tab = { Name = TabConfig.Name, Sections = {}, SectionsButton = {}, Type = "Tab" }
                                     Window.Tabs[#Window.Tabs+1] = Tab
 
                                     if #Window.Tabs > 1 then
@@ -1834,41 +1917,98 @@ end
 
                                 -- Functions
                                     local CurrentOpenSection = nil
+
                                     local function ChangeSectionTab(Name, Button)
                                         local CurrentSect = nil
-                                        
+
                                         for _, Sect in Tab.Sections do
                                             if Sect.Name == Name then
-                                                CurrentSect = Sect
-                                                CurrentOpenSection = CurrentSect
-                                                break
+                                                for _, SectionButton in Tab.SectionsButton do
+                                                    if SectionButton == Button then
+                                                        CurrentSect = Sect
+                                                        break
+                                                    end
+                                                end
+
+                                                if CurrentSect then
+                                                    break
+                                                end
                                             end
                                         end
-                                        
+
+                                        if not CurrentSect then return end
+                                        CurrentOpenSection = CurrentSect
+
                                         local SectionGroupHolderFrame = CurrentSect.FrameParent
                                         local SectionWidth = SectionGroupHolderFrame.AbsoluteSize.X
                                         local TargetPosition = (CurrentSect.GroupIndex - 1) * SectionWidth
-                                        
+                                        local MaxPosition = math.max(0, SectionGroupHolderFrame.AbsoluteCanvasSize.X - SectionWidth)
+
+                                        TargetPosition = math.clamp(TargetPosition, 0, MaxPosition)
+
                                         PlayTween(SectionGroupHolderFrame, {0.2, Enum.EasingStyle.Linear}, {
                                             CanvasPosition = Vector2.new(TargetPosition, 0)
                                         })
-                                        
+
                                         local AbsoluteContentSize = CurrentSect.ItemParent.UIListLayout.AbsoluteContentSize
-                                        PlayTween(CurrentSect.RealFrame, 0.1, {Size = UDim2.new(1, -10, 0, AbsoluteContentSize.Y + 30)})
+
+                                        PlayTween(CurrentSect.RealFrame, 0.1, {
+                                            Size = UDim2.new(1, -10, 0, AbsoluteContentSize.Y + 30)
+                                        })
+
+                                        for _, SectionButton in Tab.SectionsButton do
+                                            if not SectionButton.Parent then continue end
+
+                                            local IsActive = SectionButton == Button
+
+                                            SectionButton.TextColor3 = IsActive and Theme.TextColor or Theme.LittleTextColor
+                                            SectionButton.TextTransparency = IsActive and 0 or Theme.LittleTextTransparency
+                                        end
+
                                         UpdateSizes()
                                     end
 
+                                    function Tab:SetName(Text: string)
+                                        local OldName = Tab.Name
+
+                                        Tab.Name = Text
+                                        TabConfig.Name = Text
+                                        TabButton.NameText.Text = Text
+                                        SectionsHolder.Name = Text
+
+                                        if Window.CurrentTab == OldName then
+                                            Window.CurrentTab = Text
+                                        end
+
+                                        local OneWindowButton = UI.OneWindowTabButtons and UI.OneWindowTabButtons[SectionsHolder]
+                                        if OneWindowButton and OneWindowButton.Parent then
+                                            OneWindowButton.NameText.Text = Text
+                                        end
+                                    end
+
+                                    local FirstSectionCreated = false
                                     function Tab:CreateSection(SectionConfig: { Name: string, Side: string }?)
                                         SectionConfig = SectionConfig or {}
                                         SectionConfig.Name = SectionConfig.Name or "Section"
-                                        SectionConfig.Side = SectionConfig.Side or "Left" 
+                                        SectionConfig.Side = SectionConfig.Side or "Left"
                                         SectionConfig.Group = SectionConfig.Group or string_format("%s_Group", SectionConfig.Name)
+                                        SectionConfig.Flag = SectionConfig.Flag or string_format("%sSection", SectionConfig.Name)
 
-                                        local Section = { ItemParent = nil, TabButtons = {} }
+                                        local Section = {
+                                            ItemParent = nil,
+                                            TabButtons = {},
+                                            Name = SectionConfig.Name,
+                                            Type = "Section"
+                                        }
+
                                         local SectionFrame, IsGroup, SectToCreate = nil, false, nil
+                                        local SectionButton = nil
+                                        local SectionData = nil
+                                        local IsFirstSection = not FirstSectionCreated
+                                        FirstSectionCreated = true
 
                                         for _, Sect in Tab.Sections do
-                                            if Sect.Group == SectionConfig.Group then 
+                                            if Sect.Group == SectionConfig.Group then
                                                 IsGroup = true
                                                 SectToCreate = Sect
                                                 break
@@ -1876,16 +2016,16 @@ end
                                         end
 
                                         if IsGroup then
-                                            local SectionButton = CreateElement("TextButton", {
+                                            SectionButton = CreateElement("TextButton", {
                                                 Name = "SectionText",
                                                 Text = SectionConfig.Name,
                                                 TextXAlignment = Enum.TextXAlignment.Center,
                                                 TextYAlignment = Enum.TextYAlignment.Center,
                                                 BackgroundTransparency = 1,
                                                 Size = UDim2.new(1, 0, 0, 25),
-                                                TextColor3 = Theme.TextColor,
                                                 Font = Theme.LittleFont,
-                                                TextTransparency = Theme.TextTransparency,
+                                                TextColor3 = IsFirstSection and Theme.TextColor or Theme.LittleTextColor,
+                                                TextTransparency = IsFirstSection and 0 or Theme.LittleTextTransparency,
                                                 TextSize = 15,
                                                 BorderSizePixel = 0,
                                                 AutoButtonColor = false,
@@ -1907,7 +2047,10 @@ end
 
                                             AddConnection(SectionButton.MouseButton1Up, function()
                                                 for _, Button in SectToCreate.Frame:GetChildren() do
-                                                    if Button.Name == "UIListLayout" then continue end
+                                                    if Button.Name == "UIListLayout" then
+                                                        continue
+                                                    end
+
                                                     Button.TextColor3 = Theme.LittleTextColor
                                                     Button.TextTransparency = Theme.LittleTextTransparency
                                                 end
@@ -1919,13 +2062,17 @@ end
                                             end)
 
                                             local GroupIndex = 0
+
                                             for _, Text in SectToCreate.Frame:GetChildren() do
-                                                if Text.Name ~= "SectionText" then continue end
+                                                if Text.Name ~= "SectionText" then
+                                                    continue
+                                                end
+
                                                 GroupIndex = GroupIndex + 1
                                             end
 
-                                            Tab.Sections[#Tab.Sections+1] = { 
-                                                Frame = SectToCreate.Frame, 
+                                            SectionData = {
+                                                Frame = SectToCreate.Frame,
                                                 Group = SectionConfig.Group,
                                                 ItemParent = SectionFrame,
                                                 Name = SectionConfig.Name,
@@ -1934,15 +2081,23 @@ end
                                                 Side = SectionConfig.Side,
                                                 GroupIndex = GroupIndex
                                             }
-                                            Tab.SectionsButton[#Tab.SectionsButton+1] = SectionButton
+
+                                            Tab.Sections[#Tab.Sections + 1] = SectionData
+                                            Tab.SectionsButton[#Tab.SectionsButton + 1] = SectionButton
 
                                             Section.ItemParent = SectionFrame
 
                                             AddConnection(SectionFrame.UIListLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
-                                                if not CurrentOpenSection or CurrentOpenSection.Name ~= SectionConfig.Name then return end
-                                                
+                                                if not CurrentOpenSection or CurrentOpenSection.Name ~= SectionConfig.Name then
+                                                    return
+                                                end
+
                                                 local AbsoluteContentSize = SectionFrame.UIListLayout.AbsoluteContentSize
-                                                PlayTween(SectToCreate.RealFrame, 0.1, {Size = UDim2.new(1, -10, 0, AbsoluteContentSize.Y + 30)})
+
+                                                PlayTween(SectToCreate.RealFrame, 0.1, {
+                                                    Size = UDim2.new(1, -10, 0, AbsoluteContentSize.Y + 30)
+                                                })
+
                                                 UpdateSizes()
                                             end)
 
@@ -1950,6 +2105,7 @@ end
                                                 if CurrentOpenSection and CurrentOpenSection.Name == SectionConfig.Name then
                                                     local SectionWidth = SectToCreate.FrameParent.AbsoluteSize.X
                                                     local TargetPosition = (CurrentOpenSection.GroupIndex - 1) * SectionWidth
+
                                                     SectToCreate.FrameParent.CanvasPosition = Vector2.new(TargetPosition, 0)
                                                 end
                                             end)
@@ -1957,7 +2113,9 @@ end
                                             SectionFrame = CreateElement("RoundFrame", {
                                                 Name = "SectionFrameFake",
                                                 Size = UDim2.new(1, 0, 0, 20),
-                                                Parent = (SectionConfig.Side == "Left") and SectionsHolder.FakeDescendantClipperFrameLeft.LeftHolderFrame or SectionsHolder.FakeDescendantClipperFrameRight.RightHolderFrame,
+                                                Parent = (SectionConfig.Side == "Left")
+                                                    and SectionsHolder.FakeDescendantClipperFrameLeft.LeftHolderFrame
+                                                    or SectionsHolder.FakeDescendantClipperFrameRight.RightHolderFrame,
                                                 BackgroundTransparency = 0.85,
                                                 BackgroundColor3 = Color3.fromRGB(0, 0, 0)
                                             }, {
@@ -1971,6 +2129,7 @@ end
                                                         Padding = UDim.new(0, 0),
                                                         HorizontalAlignment = Enum.HorizontalAlignment.Left
                                                     }),
+
                                                     CreateElement("TextButton", {
                                                         Name = "SectionText",
                                                         Text = SectionConfig.Name,
@@ -1978,14 +2137,15 @@ end
                                                         TextYAlignment = Enum.TextYAlignment.Center,
                                                         BackgroundTransparency = 1,
                                                         Size = UDim2.new(1, 0, 0, 25),
-                                                        TextColor3 = Theme.TextColor,
                                                         Font = Theme.LittleFont,
-                                                        TextTransparency = Theme.TextTransparency,
+                                                        TextColor3 = IsFirstSection and Theme.TextColor or Theme.LittleTextColor,
+                                                        TextTransparency = IsFirstSection and 0 or Theme.LittleTextTransparency,
                                                         TextSize = 15,
                                                         BorderSizePixel = 0,
                                                         AutoButtonColor = false
                                                     })
                                                 }),
+
                                                 CreateElement("ScrollingFrame", {
                                                     Name = "SectionGroupHolderFrame",
                                                     Size = UDim2.new(1, 0, 1, -25),
@@ -2003,6 +2163,7 @@ end
                                                         SortOrder = Enum.SortOrder.LayoutOrder,
                                                         Padding = UDim.new(0, 0)
                                                     }),
+
                                                     CreateElement("FakeFrame", {
                                                         Name = "SectionFrame",
                                                         Size = UDim2.new(1, 0, 1, 0),
@@ -2016,19 +2177,26 @@ end
                                                     })
                                                 })
                                             })
-                                            UI.Elements.Sections[#UI.Elements.Sections+1] = SectionFrame
 
+                                            UI.Elements.Sections[#UI.Elements.Sections + 1] = SectionFrame
+
+                                            SectionButton = SectionFrame.ButtonsHolder.SectionText
                                             Section.ItemParent = SectionFrame.SectionGroupHolderFrame.SectionFrame
-                                            SectionFrame.ButtonsHolder.SectionText.Size = UDim2.new(0, SectionFrame.ButtonsHolder.SectionText.TextBounds.X, 0, 25)
+
+                                            SectionButton.Size = UDim2.new(0, SectionButton.TextBounds.X, 0, 25)
 
                                             local GroupIndex = 0
+
                                             for _, Text in SectionFrame.ButtonsHolder:GetChildren() do
-                                                if Text.Name ~= "SectionText" then continue end
+                                                if Text.Name ~= "SectionText" then
+                                                    continue
+                                                end
+
                                                 GroupIndex = GroupIndex + 1
                                             end
 
-                                            Tab.Sections[#Tab.Sections+1] = { 
-                                                Frame = SectionFrame.ButtonsHolder, 
+                                            SectionData = {
+                                                Frame = SectionFrame.ButtonsHolder,
                                                 Group = SectionConfig.Group,
                                                 FrameParent = SectionFrame.SectionGroupHolderFrame,
                                                 ItemParent = Section.ItemParent,
@@ -2037,40 +2205,57 @@ end
                                                 Side = SectionConfig.Side,
                                                 GroupIndex = GroupIndex
                                             }
-                                            Tab.SectionsButton[#Tab.SectionsButton+1] = SectionFrame.ButtonsHolder.SectionText
-                                            UI.Elements.LittleTexts[#UI.Elements.LittleTexts+1] = SectionFrame.ButtonsHolder.SectionText
 
-                                            AddConnection(SectionFrame.ButtonsHolder.SectionText.MouseButton1Up, function()
+                                            Tab.Sections[#Tab.Sections + 1] = SectionData
+                                            Tab.SectionsButton[#Tab.SectionsButton + 1] = SectionButton
+
+                                            UI.Elements.LittleTexts[#UI.Elements.LittleTexts + 1] = SectionButton
+
+                                            AddConnection(SectionButton.MouseButton1Up, function()
                                                 for _, Button in SectionFrame.ButtonsHolder:GetChildren() do
-                                                    if Button.Name == "UIListLayout" then continue end
+                                                    if Button.Name == "UIListLayout" then
+                                                        continue
+                                                    end
+
                                                     Button.TextColor3 = Theme.LittleTextColor
                                                     Button.TextTransparency = Theme.LittleTextTransparency
                                                 end
 
-                                                SectionFrame.ButtonsHolder.SectionText.TextColor3 = Theme.TextColor
-                                                SectionFrame.ButtonsHolder.SectionText.TextTransparency = 0
+                                                SectionButton.TextColor3 = Theme.TextColor
+                                                SectionButton.TextTransparency = 0
 
-                                                ChangeSectionTab(SectionConfig.Name, SectionFrame.ButtonsHolder.SectionText, SectionConfig.Side)
+                                                ChangeSectionTab(SectionConfig.Name, SectionButton)
                                             end)
 
                                             AddConnection(Section.ItemParent.UIListLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
                                                 local AbsoluteContentSize = Section.ItemParent.UIListLayout.AbsoluteContentSize
-                                                PlayTween(SectionFrame, 0.1, {Size = UDim2.new(1, -10, 0, AbsoluteContentSize.Y + 30)})
+
+                                                PlayTween(SectionFrame, 0.1, {
+                                                    Size = UDim2.new(1, -10, 0, AbsoluteContentSize.Y + 30)
+                                                })
+
                                                 UpdateSizes()
                                             end)
 
                                             AddConnection(SectionFrame.SectionGroupHolderFrame.UIListLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
-                                                local AbsoluteContentSize = Section.ItemParent.UIListLayout.AbsoluteContentSize
+                                                local AbsoluteContentSize = SectionFrame.SectionGroupHolderFrame.UIListLayout.AbsoluteContentSize
+
                                                 SectionFrame.SectionGroupHolderFrame.CanvasSize = UDim2.new(0, AbsoluteContentSize.X, 0, 0)
                                             end)
 
                                             local function UpdateTabButtonSizes()
                                                 local ButtonsCount = #SectionFrame.ButtonsHolder:GetChildren() - 1
-                                                if ButtonsCount == 0 then return end
+
+                                                if ButtonsCount == 0 then
+                                                    return
+                                                end
 
                                                 local Width = SectionFrame.ButtonsHolder.AbsoluteSize.X
+
                                                 for _, TabButton in SectionFrame.ButtonsHolder:GetChildren() do
-                                                    if TabButton.Name == "UIListLayout" then continue end
+                                                    if TabButton.Name == "UIListLayout" then
+                                                        continue
+                                                    end
 
                                                     TabButton.Visible = true
                                                     TabButton.Size = UDim2.new(0, Width / ButtonsCount, 1, 0)
@@ -2078,11 +2263,13 @@ end
                                             end
 
                                             AddConnection(SectionFrame.ButtonsHolder:GetPropertyChangedSignal("AbsoluteSize"), UpdateTabButtonSizes)
+
                                             AddConnection(SectionFrame.ButtonsHolder.ChildAdded, function(Child)
                                                 if Child.Name == "TabButtonFrame" then
                                                     UpdateTabButtonSizes()
-                                                    Tab.SectionsButton[#Tab.SectionsButton+1] = Child
-                                                    UI.Elements.LittleTexts[#UI.Elements.LittleTexts+1] = Child
+
+                                                    Tab.SectionsButton[#Tab.SectionsButton + 1] = Child
+                                                    UI.Elements.LittleTexts[#UI.Elements.LittleTexts + 1] = Child
                                                 end
                                             end)
 
@@ -2090,18 +2277,29 @@ end
                                                 if CurrentOpenSection and CurrentOpenSection.Name == SectionConfig.Name then
                                                     local SectionWidth = SectionFrame.SectionGroupHolderFrame.AbsoluteSize.X
                                                     local TargetPosition = (CurrentOpenSection.GroupIndex - 1) * SectionWidth
+
                                                     SectionFrame.SectionGroupHolderFrame.CanvasPosition = Vector2.new(TargetPosition, 0)
                                                 end
                                             end)
-
-                                            ChangeSectionTab(SectionConfig.Name, SectionFrame.ButtonsHolder.SectionText, SectionConfig.Side)
                                         end
 
-                                        local function GetParent() 
+                                        local function GetParent()
                                             for _, Sect in Tab.Sections do
-                                                if Sect.Group == SectionConfig.Group and Sect.Name == SectionConfig.Name and Sect.Side == SectionConfig.Side then
+                                                if Sect.Group == SectionConfig.Group
+                                                    and Sect.Name == SectionConfig.Name
+                                                    and Sect.Side == SectionConfig.Side then
                                                     return Sect.ItemParent
                                                 end
+                                            end
+                                        end
+
+                                        function Section:SetName(Text: string)
+                                            SectionConfig.Name = Text
+                                            Section.Name = Text
+                                            SectionButton.Text = Text
+
+                                            if SectionData then
+                                                SectionData.Name = Text
                                             end
                                         end
 
@@ -2130,8 +2328,9 @@ end
 
                                             LabelConfig = LabelConfig or {}
                                             LabelConfig.Name = LabelConfig.Name or "Label"
+                                            LabelConfig.Flag = LabelConfig.Flag or string_format("Label%s", UI.ElementCounter)
 
-                                            local Label = {}
+                                            local Label = { Type = "Label", Name = LabelConfig.Name }
 
                                             local LabelFrame = CreateElement("FakeFrame", {
                                                 Size = UDim2.new(1, -20, 0, 30),
@@ -2163,7 +2362,13 @@ end
                                                 LabelFrame.TextName.Text = Name
                                             end
 
+                                            function Label:SetName(Text: string)
+                                                LabelFrame.TextName.Text = Text
+                                                UpdateSearchName(LabelFrame, Text)
+                                            end
+
                                             UI.Elements.Texts[#UI.Elements.Texts+1] = LabelFrame.TextName
+                                            UI.Flags[LabelConfig.Flag] = Label
 
                                             return Label
                                         end
@@ -2177,8 +2382,9 @@ end
                                             ButtonConfig.Name = ButtonConfig.Name or "Button"
                                             ButtonConfig.DoubleTap = ButtonConfig.DoubleTap or false
                                             ButtonConfig.Callback = ButtonConfig.Callback or function() end
+                                            ButtonConfig.Flag = ButtonConfig.Flag or string_format("Button%s", UI.ElementCounter)
 
-                                            local Button = { Name = ButtonConfig.Name }
+                                            local Button = { Name = ButtonConfig.Name, Type = "Button" }
 
                                             local ButtonFrame = CreateElement("TextButton", {
                                                 Name = "ButtonFrame",
@@ -2192,8 +2398,8 @@ end
                                             }, {
                                                 CreateElement("TextLabel", {
                                                     Name = "NameText",
-                                                    Size = UDim2.new(1, -30, 1, 0),
-                                                    Position = UDim2.new(0, 10, 0, 0),
+                                                    Size = UDim2.new(1, -30, 0, 20),
+                                                    Position = UDim2.new(0, 10, 0, 5),
                                                     TextWrapped = true,
                                                     Text = ButtonConfig.Name,
                                                     TextSize = 16,
@@ -2206,19 +2412,30 @@ end
                                                     BackgroundTransparency = 1,
                                                     TextWrap = false
                                                 }),
-                                                CreateElement("ImageLabel", {
-                                                    Name = "PressIcon",
-                                                    Size = UDim2.new(0, 20, 0, 20),
-                                                    Position = UDim2.new(1, -20, 0.5, 0),
-                                                    AnchorPoint = Vector2.new(0.5, 0.5),
-                                                    BackgroundTransparency = 1,
-                                                    ImageTransparency = Theme.LittleTextTransparency,
-                                                    Image = "rbxassetid://3944703587",
+                                                CreateElement("FakeFrame", {
+                                                    Name = "ItemsHolder",
+                                                    Size = UDim2.new(1, -10, 0, 20),
+                                                    Position = UDim2.new(0, 0, 0, 5),
+                                                }, {
+                                                    CreateElement("UIListLayout", {
+                                                        FillDirection = Enum.FillDirection.Horizontal,
+                                                        SortOrder = Enum.SortOrder.LayoutOrder,
+                                                        Padding = UDim.new(0, 5),
+                                                        HorizontalAlignment = Enum.HorizontalAlignment.Right
+                                                    }),
+                                                    CreateElement("ImageLabel", {
+                                                        Name = "PressIcon",
+                                                        Size = UDim2.new(0, 20, 0, 20),
+                                                        BackgroundTransparency = 1,
+                                                        ImageTransparency = Theme.LittleTextTransparency,
+                                                        Image = "rbxassetid://3944703587",
+                                                        LayoutOrder = 100
+                                                    })
                                                 }),
                                                 CreateElement("Stroke", { Transparency = 1, Color = Color3.fromRGB(255, 255, 255) })
-                                            }); ButtonFrame.NameText.Size = UDim2.new(0, ButtonFrame.NameText.TextBounds.X, 1, 0)
+                                            }); ButtonFrame.NameText.Size = UDim2.new(0, ButtonFrame.NameText.TextBounds.X, 0, 20)
 
-                                            local ButtonIcon = ButtonFrame.PressIcon
+                                            local ButtonIcon = ButtonFrame.ItemsHolder.PressIcon
                                             local ButtonText = ButtonFrame.NameText
 
                                             function Button:Press()
@@ -2228,6 +2445,11 @@ end
                                                 end)
 
                                                 ButtonConfig.Callback()
+                                            end
+
+                                            function Button:SetName(Text: string)
+                                                ButtonText.Text = Text
+                                                UpdateSearchName(ButtonFrame, Text)
                                             end
 
                                             local BindInput = false
@@ -2259,7 +2481,8 @@ end
 
                                                 local Bind = { 
                                                     Name = ButtonConfig.Name, 
-                                                    Value = GetBind(BindConfig.Default) and GetBind(BindConfig.Default).Name or ""
+                                                    Value = GetBind(BindConfig.Default) and GetBind(BindConfig.Default).Name or "",
+                                                    Type = "Bind"
                                                 }
 
                                                 local IsBinding = false
@@ -2267,11 +2490,10 @@ end
                                                 local BindBoxFrame = CreateElement("RoundFrame", {
                                                     Name = "BindBoxFrame",
                                                     Size = UDim2.new(0, 40, 0, 20),
-                                                    Position = UDim2.new(1, -75, 0.5, 0),
-                                                    AnchorPoint = Vector2.new(0, 0.5),
                                                     BackgroundTransparency = 0.9,
                                                     BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-                                                    Parent = ButtonFrame,
+                                                    Parent = ButtonFrame.ItemsHolder,
+                                                    LayoutOrder = 99,
                                                     ZIndex = 101
                                                 }, {
                                                     CreateElement("TextButton", {
@@ -2298,8 +2520,7 @@ end
                                                 AddConnection(BindBox:GetPropertyChangedSignal("Text"), function()
                                                     local TextBounds = BindBox.TextBounds
                                                     PlayTween(BindBoxFrame, 0.1, { 
-                                                        Size = UDim2.new(0, TextBounds.X + 10, 0, 20),
-                                                        Position = UDim2.new(1, -TextBounds.X - 45, 0.5, 0)
+                                                        Size = UDim2.new(0, TextBounds.X + 10, 0, 20)
                                                     })
                                                 end)
 
@@ -2342,13 +2563,299 @@ end
                                                 return Bind
                                             end
 
+                                            local SliderInput = false
+                                            function Button:CreateSlider(SliderConfig: {
+                                                Name: string, Default: number,
+                                                Min: number, Max: number, Increment: number,
+                                                ValueName: string, Flag: string,
+                                                Callback: () -> number, InputEndedCallback: () -> number
+                                            })
+                                                UI.ElementCounter += 1; if UI.ElementCounter % 8 == 0 then task.wait() end
+
+                                                SliderConfig = SliderConfig or {}
+                                                SliderConfig.Name = SliderConfig.Name or "Slider"
+                                                SliderConfig.Default = SliderConfig.Default or 50
+                                                SliderConfig.Min = SliderConfig.Min or 0
+                                                SliderConfig.Max = SliderConfig.Max or 100
+                                                SliderConfig.Increment = SliderConfig.Increment or 1
+                                                SliderConfig.ValueName = SliderConfig.ValueName or ""
+                                                SliderConfig.Flag = SliderConfig.Flag or string_format("Slider%s", UI.ElementCounter)
+                                                SliderConfig.ValueMap = SliderConfig.ValueMap or {}
+                                                SliderConfig.Callback = SliderConfig.Callback or function() end
+                                                SliderConfig.InputEndedCallback = SliderConfig.InputEndedCallback or function() end
+
+                                                local Slider = {
+                                                    Name = SliderConfig.Name,
+                                                    Value = SliderConfig.Default,
+                                                    Type = "Slider"
+                                                }
+
+                                                if not ButtonFrame:FindFirstChild("SettingsHolder") then
+                                                    local ItemHolderSettings = CreateElement("FakeFrame", {
+                                                        Name = "SettingsHolder",
+                                                        Size = UDim2.new(1, 0, 0, 0),
+                                                        Position = UDim2.new(0, 0, 0, 30),
+                                                        Parent = ButtonFrame
+                                                    }, {
+                                                        CreateElement("UIListLayout", {
+                                                            SortOrder = Enum.SortOrder.LayoutOrder,
+                                                            Padding = UDim.new(0, 5)
+                                                        })
+                                                    })
+
+                                                    AddConnection(ItemHolderSettings.UIListLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
+                                                        local AbsoluteContentSize = ItemHolderSettings.UIListLayout.AbsoluteContentSize
+                                                        PlayTween(ItemHolderSettings, 0.1, { Size = UDim2.new(1, 0, 0, AbsoluteContentSize.Y) })
+                                                        PlayTween(ButtonFrame, 0.1, { Size = UDim2.new(1, 0, 0, AbsoluteContentSize.Y + 30) })
+                                                    end)
+                                                end
+
+                                                local ItemHolderSettings = ButtonFrame.SettingsHolder
+
+                                                if not ButtonFrame.ItemsHolder:FindFirstChild("SettingsArrow") then
+                                                    local ArrowToggled = false
+                                                    local SettingsArrow = CreateElement("TextButton", {
+                                                        Name = "SettingsArrow",
+                                                        Size = UDim2.new(0, 20, 0, 20),
+                                                        BackgroundTransparency = 1,
+                                                        Text = "",
+                                                        AutoButtonColor = false,
+                                                        BorderSizePixel = 0,
+                                                        Parent = ButtonFrame.ItemsHolder,
+                                                        LayoutOrder = -100,
+                                                        ZIndex = 101
+                                                    }, {
+                                                        CreateElement("ImageLabel", {
+                                                            Name = "Image",
+                                                            Size = UDim2.new(1, 0, 1, 0),
+                                                            BackgroundTransparency = 1,
+                                                            ImageTransparency = Theme.LittleTextTransparency,
+                                                            Image = "rbxassetid://10709790948",
+                                                            Rotation = 180
+                                                        })
+                                                    })
+                                                
+                                                    AddConnection(SettingsArrow.MouseButton1Up, function()
+                                                        ArrowToggled = not ArrowToggled
+                                                        PlayTween(SettingsArrow.Image, 0.1, { Rotation = ArrowToggled and 0 or 180 })
+                                                    end)
+                                                end
+
+                                                local SettingsArrow = ButtonFrame.ItemsHolder.SettingsArrow
+
+                                                local SliderParentFrame = CreateElement("RoundFrame", {
+                                                    Name = "SliderParentFrame",
+                                                    Size = UDim2.new(1, 0, 0, 0),
+                                                    Parent = ItemHolderSettings,
+                                                    BackgroundColor3 = Theme.ElementsColor,
+                                                    BackgroundTransparency = 1,
+                                                    ClipsDescendants = true,
+                                                    Visible = false
+                                                })
+                                                
+                                                local SliderFrame = CreateElement("RoundFrame", {
+                                                    Name = "SliderFrame",
+                                                    Size = UDim2.new(1, -10, 0, 0),
+                                                    Position = UDim2.new(0, 10, 0, 0),
+                                                    Parent = SliderParentFrame,
+                                                    BackgroundColor3 = Theme.ElementsColor,
+                                                    BackgroundTransparency = Theme.ElementsTransparency,
+                                                    ClipsDescendants = true,
+                                                }, {
+                                                    CreateElement("TextLabel", {
+                                                        Name = "NameText",
+                                                        Size = UDim2.new(1, -30, 0, 30),
+                                                        Position = UDim2.new(0, 10, 0, 0),
+                                                        TextWrapped = true,
+                                                        Text = SliderConfig.Name,
+                                                        TextSize = 16,
+                                                        TextColor3 = Theme.TextColor,
+                                                        Font = Theme.Font,
+                                                        TextTransparency = Theme.TextTransparency,
+                                                        BorderSizePixel = 0,
+                                                        TextXAlignment = Enum.TextXAlignment.Left,
+                                                        TextYAlignment = Enum.TextYAlignment.Center,
+                                                        BackgroundTransparency = 1,
+                                                        TextWrap = false
+                                                    }),
+                                                    CreateElement("TextBox", {
+                                                        Name = "Value",
+                                                        Size = UDim2.new(0, 50, 0, 20),
+                                                        Position = UDim2.new(1, -60, 0, 5),
+                                                        TextXAlignment = Enum.TextXAlignment.Center,
+                                                        TextYAlignment = Enum.TextYAlignment.Center,
+                                                        TextWrapped = false,
+                                                        Text = string_format("%s%s", Slider.Value, SliderConfig.ValueName),
+                                                        TextSize = 14,
+                                                        TextColor3 = Theme.LittleTextColor,
+                                                        Font = Theme.LittleFont,
+                                                        TextTransparency = Theme.LittleTextTransparency,
+                                                        BackgroundTransparency = 0.9,
+                                                        PlaceholderText = "Enter value",
+                                                        BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+                                                    }, { CreateElement("Corner") }),
+                                                    CreateElement("RoundFrame", {
+                                                        Name = "SliderBar",
+                                                        Size = UDim2.new(1, -20, 0, 10),
+                                                        Position = UDim2.new(0, 10, 0, 40),
+                                                        AnchorPoint = Vector2.new(0, 0.5),
+                                                        BackgroundTransparency = 0.9,
+                                                        BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+                                                    }, {
+                                                        CreateElement("RoundFrame", {
+                                                            Name = "Bar",
+                                                            Size = UDim2.new(1, 0, 1, 0),
+                                                            BackgroundTransparency = Theme.LittleTextTransparency,
+                                                            BackgroundColor3 = Theme.LittleTextColor,
+                                                        })
+                                                    }),
+                                                    CreateElement("Stroke", { Transparency = 1, Color = Color3.fromRGB(255, 255, 255) })
+                                                }); SliderFrame.NameText.Size = UDim2.new(0, SliderFrame.NameText.TextBounds.X, 0, 30)
+
+                                                local SliderText = SliderFrame.NameText
+                                                local SliderValue = SliderFrame.Value
+                                                local SliderBar = SliderFrame.SliderBar
+                                                local Bar = SliderBar.Bar
+                                                local Dragging = false
+                                                local Focused = false
+
+                                                function Slider:Set(Value)
+                                                    if #SliderConfig.ValueMap > 0 then
+                                                        local Closest = SliderConfig.ValueMap[1]
+                                                        local SmallestDiff = math.abs(Value - Closest)
+
+                                                        for _, MapValue in next, SliderConfig.ValueMap do
+                                                            local Diff = math.abs(Value - MapValue)
+                                                            if Diff < SmallestDiff then
+                                                                SmallestDiff = Diff
+                                                                Closest = MapValue
+                                                            end
+                                                        end
+
+                                                        Slider.Value = Closest
+                                                    else
+                                                        Slider.Value = math.clamp(Round(Value, SliderConfig.Increment), SliderConfig.Min, SliderConfig.Max)
+                                                    end
+
+                                                    PlayTween(Bar, {0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out}, {
+                                                        Size = UDim2.fromScale((Slider.Value - SliderConfig.Min) / (SliderConfig.Max - SliderConfig.Min), 1)
+                                                    }):Play()
+
+                                                    SliderValue.Text = string_format("%s%s", tostring(Slider.Value), SliderConfig.ValueName)
+                                                    SliderConfig.Callback(Slider.Value)
+                                                end
+
+                                                function Slider:SetMax(Value)
+                                                    SliderConfig.Max = Value
+                                                    Slider:Set(Slider.Value)
+                                                end
+
+                                                function Slider:SetMin(Value)
+                                                    SliderConfig.Min = Value
+                                                    Slider:Set(Slider.Value)
+                                                end
+
+                                                function Slider:Get()
+                                                    return Slider.Value
+                                                end
+
+                                                function Slider:SetName(Text: string)
+                                                    SliderText.Text = Text
+                                                    UpdateSearchName(SliderFrame, Text)
+                                                end
+
+                                                local Opened, CanBeClosed = false, false
+                                                AddConnection(SettingsArrow.MouseButton1Up, function()
+                                                    SliderInput = true
+                                                    Opened = not Opened
+
+                                                    if Opened then
+                                                        SliderParentFrame.Visible = true
+                                                    else
+                                                        task.delay(0.1, function() SliderParentFrame.Visible = false end)
+                                                    end
+
+                                                    PlayTween(SliderFrame, 0.1, { Size = UDim2.new(1, -20, 0, Opened and 30 or 0) })
+                                                    PlayTween(SliderParentFrame, 0.1, { Size = UDim2.new(1, 0, 0, Opened and 30 or 0) })
+                                                end)
+
+                                                AddConnection(SliderBar.InputBegan, function(Input)
+                                                    if Input.UserInputType ~= Enum.UserInputType.MouseButton1 and Input.UserInputType ~= Enum.UserInputType.Touch then return end
+                                                    Dragging = true
+                                                end)
+
+                                                AddConnection(SliderBar.InputEnded, function(Input)
+                                                    if Input.UserInputType ~= Enum.UserInputType.MouseButton1 and Input.UserInputType ~= Enum.UserInputType.Touch then return end
+                                                    Dragging = false
+                                                    SliderInput = true
+
+                                                    local SizeScale = math.clamp((Input.Position.X - SliderBar.AbsolutePosition.X) / SliderBar.AbsoluteSize.X, 0, 1)
+                                                    SliderConfig.InputEndedCallback(Round(SliderConfig.Min + ((SliderConfig.Max - SliderConfig.Min) * SizeScale), SliderConfig.Increment))
+                                                end)
+
+                                                AddConnection(Serv.UserInputService.InputChanged, function(Input)
+                                                    if not Dragging then return end
+                                                    if Input.UserInputType ~= Enum.UserInputType.MouseMovement and Input.UserInputType ~= Enum.UserInputType.Touch then return end
+
+                                                    local SizeScale = math.clamp((Input.Position.X - SliderBar.AbsolutePosition.X) / SliderBar.AbsoluteSize.X, 0, 1)
+                                                    Slider:Set(SliderConfig.Min + ((SliderConfig.Max - SliderConfig.Min) * SizeScale)) 
+                                                end)
+
+                                                local function UpdateSize()
+                                                    SliderValue.Text = SliderValue.Text:gsub("[^%d%.%-]", "")
+                                                    local TextBounds = SliderValue.TextBounds
+                                                    PlayTween(SliderValue, 0.1, {
+                                                        Size = UDim2.new(0, TextBounds.X + 10, 0, 20),
+                                                        Position = UDim2.new(1, -TextBounds.X - 20, 0, 5)
+                                                    })
+                                                end
+
+                                                AddConnection(SliderValue:GetPropertyChangedSignal("Text"), UpdateSize)
+
+                                                AddConnection(SliderValue.Focused, function() Focused = true end)
+                                                AddConnection(SliderValue.FocusLost, function()
+                                                    Focused = false
+                                                    if SliderValue.Text == "" then Slider:Set(Slider.Value); return end
+
+                                                    Slider.Value = SliderValue.Text
+                                                    Slider:Set(Slider.Value)
+                                                end)
+
+                                                AddConnection(SliderFrame.MouseEnter, function()
+                                                    SliderText.TextSize = 17 
+                                                    PlayTween(SliderFrame, 0.1, { Size = Opened and UDim2.new(1, -20, 0, 50) or UDim2.new(1, -20, 0, 0) })
+                                                    PlayTween(SliderParentFrame, 0.1, { Size = Opened and UDim2.new(1, 0, 0, 50) or UDim2.new(1, 0, 0, 0) })
+                                                end)
+
+                                                AddConnection(SliderFrame.MouseLeave, function() 
+                                                    if Dragging or Focused then
+                                                        while Dragging or Focused do task.wait() end
+                                                        task.wait(0.2)
+                                                    end
+
+                                                    SliderText.TextSize = 16 
+                                                    PlayTween(SliderFrame, 0.1, { Size = Opened and UDim2.new(1, -20, 0, 30) or UDim2.new(1, -20, 0, 0) })
+                                                    PlayTween(SliderParentFrame, 0.1, { Size = Opened and UDim2.new(1, 0, 0, 30) or UDim2.new(1, 0, 0, 0) })
+                                                end)
+
+                                                Slider:Set(SliderConfig.Default)
+
+                                                UI.Flags[SliderConfig.Flag] = Slider
+                                                UI.Elements.LittleTexts[#UI.Elements.LittleTexts+1] = SliderValue
+                                                UI.Elements.Texts[#UI.Elements.Texts+1] = SliderText
+                                                UI.Elements.SecondElements[#UI.Elements.SecondElements+1] = Bar
+
+                                                return Slider
+                                            end
+
                                             AddConnection(ButtonFrame.MouseButton1Up, function()
                                                 if BindInput then BindInput = false; return end
+                                                if SliderInput then SliderInput = false; return end
                                                 Button:Press()
                                             end)
 
                                             AddConnection(ButtonText:GetPropertyChangedSignal("TextBounds"), function()
-                                                ButtonText.Size = UDim2.new(0, ButtonText.TextBounds.X, 1, 0)
+                                                ButtonText.Size = UDim2.new(0, ButtonText.TextBounds.X, 0, 20)
                                             end)
 
                                             AddConnection(ButtonFrame.MouseEnter, function() ButtonText.TextSize = 17 end)
@@ -2358,12 +2865,13 @@ end
                                             UI.Elements.Elements[#UI.Elements.Elements+1] = ButtonFrame
                                             UI.SearchElements[#UI.SearchElements+1] = { 
                                                 Type = "Button", 
-                                                Name = ButtonConfig.Name:lower(), 
+                                                Name = ButtonConfig.Name, 
                                                 Window = WindowConfig.Name,
                                                 Frame = ButtonFrame,
                                                 Side = SectionConfig.Side
                                             }
                                             UI.Elements.SecondElements[#UI.Elements.SecondElements+1] = ButtonIcon
+                                            UI.Flags[ButtonConfig.Flag] = Button
 
                                             return Button
                                         end
@@ -2469,6 +2977,7 @@ end
 
                                             function Toggle:SetName(Name: string)
                                                 ToggleText.Text = Name
+                                                UpdateSearchName(ToggleFrame, Name)
                                             end
 
                                             local BindInput = false
@@ -2543,15 +3052,30 @@ end
                                                     })
                                                 end)
 
+                                                local BlacklistKeys = {
+                                                    Enum.UserInputType.None,
+                                                    Enum.KeyCode.None,
+                                                    Enum.KeyCode.Backspace,
+                                                    Enum.KeyCode.Escape, 
+                                                    Enum.UserInputType.Touch,
+                                                    Enum.UserInputType.MouseButton1
+                                                }; local function CheckKey(Key)
+                                                    for _, Item in BlacklistKeys do if Item == Key then return false end end
+                                                    return true 
+                                                end
+
                                                 function Bind:Set(Key)
                                                     local BindValue = GetBind(Key)
-                                                    if not BindValue or BindValue == Enum.KeyCode.None or BindValue == Enum.UserInputType.None or BindValue == Enum.KeyCode.Backspace or BindValue == Enum.KeyCode.Escape then
+                                                    if not BindValue or not CheckKey(BindValue) then
                                                         Bind.Value = ""
                                                         BindBox.Text = "None"
                                                         return
                                                     end
                                                     Bind.Value = BindValue.Name
                                                     BindBox.Text = BindValue.Name
+                                                end
+
+                                                function Bind:SetName(Text: string)
                                                 end
 
                                                 AddConnection(BindBox.MouseButton1Up, function()
@@ -2799,6 +3323,9 @@ end
                                                     )
                                                 end
 
+                                                function Colorpicker:SetName(Text: string)
+                                                end
+
                                                 AddConnection(ResetButton.MouseButton1Up, function()
                                                     ColorH, ColorS, ColorV = Color3.toHSV(ColorpickerConfig.DefaultColor)
                                                     TransparencyColor = ColorpickerConfig.DefaultTransparency
@@ -2949,6 +3476,7 @@ end
                                                 SliderConfig.Increment = SliderConfig.Increment or 1
                                                 SliderConfig.ValueName = SliderConfig.ValueName or ""
                                                 SliderConfig.Flag = SliderConfig.Flag or string_format("Slider%s", UI.ElementCounter)
+                                                SliderConfig.ValueMap = SliderConfig.ValueMap or {}
                                                 SliderConfig.Callback = SliderConfig.Callback or function() end
                                                 SliderConfig.InputEndedCallback = SliderConfig.InputEndedCallback or function() end
 
@@ -3085,8 +3613,23 @@ end
                                                 local Focused = false
 
                                                 function Slider:Set(Value)
-                                                    Slider.Value = math.clamp(Round(Value, SliderConfig.Increment), SliderConfig.Min, SliderConfig.Max)
-                                                    
+                                                    if #SliderConfig.ValueMap > 0 then
+                                                        local Closest = SliderConfig.ValueMap[1]
+                                                        local SmallestDiff = math.abs(Value - Closest)
+
+                                                        for _, MapValue in next, SliderConfig.ValueMap do
+                                                            local Diff = math.abs(Value - MapValue)
+                                                            if Diff < SmallestDiff then
+                                                                SmallestDiff = Diff
+                                                                Closest = MapValue
+                                                            end
+                                                        end
+
+                                                        Slider.Value = Closest
+                                                    else
+                                                        Slider.Value = math.clamp(Round(Value, SliderConfig.Increment), SliderConfig.Min, SliderConfig.Max)
+                                                    end
+
                                                     PlayTween(Bar, {0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out}, {
                                                         Size = UDim2.fromScale((Slider.Value - SliderConfig.Min) / (SliderConfig.Max - SliderConfig.Min), 1)
                                                     }):Play()
@@ -3107,6 +3650,11 @@ end
 
                                                 function Slider:Get()
                                                     return Slider.Value
+                                                end
+
+                                                function Slider:SetName(Text: string)
+                                                    SliderText.Text = Text
+                                                    UpdateSearchName(SliderFrame, Text)
                                                 end
 
                                                 local Opened, CanBeClosed = false, false
@@ -3503,9 +4051,17 @@ end
 
                                                 local function AddOptions(OptionsAdd)
                                                     AddConnection(ItemHolder.Holder.UIListLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
-                                                        local AbsoluteContentSize = ItemHolder.Holder.UIListLayout.AbsoluteContentSize
-                                                        ItemHolder.Holder.CanvasSize = UDim2.new(0, 0, 0, AbsoluteContentSize.Y)
-                                                        ItemHolder.Size = UDim2.new(1, 0, 0, math.clamp(AbsoluteContentSize.Y, 1, 250)) 
+                                                        local NewContentSize = ItemHolder.Holder.UIListLayout.AbsoluteContentSize
+                                                        ItemHolder.Holder.CanvasSize = UDim2.new(0, 0, 0, NewContentSize.Y)
+                                                        
+                                                        local NewSizeY = math.clamp(NewContentSize.Y, 1, 250)
+                                                        
+                                                        if Opened then
+                                                            PlayTween(ItemHolder, 0.2, { Size = UDim2.new(1, 0, 0, NewSizeY) })
+                                                            PlayTween(DropdownFrame, 0.2, { Size = UDim2.new(1, 0, 0, NewSizeY + 30) })
+                                                        else
+                                                            ItemHolder.Size = UDim2.new(1, 0, 0, NewSizeY)
+                                                        end
                                                     end)
 
                                                     for i, Option in OptionsAdd do
@@ -3639,6 +4195,11 @@ end
                                                     if not DropdownConfig.Multi and #OldSelected == 0 then
                                                         Dropdown.Value = ""
                                                     end
+                                                end
+
+                                                function Dropdown:SetName(Text: string)
+                                                    DropdownText.Text = Text
+                                                    UpdateSearchName(Dropdown, Text)
                                                 end
 
                                                 AddOptions(DropdownConfig.Options)
@@ -3837,6 +4398,11 @@ end
                                                     ToggleConfig.Callback(Value)
                                                 end
 
+                                                function Toggle:SetName(Text: string)
+                                                    ToggleText.Text = Text
+                                                    UpdateSearchName(ToggleFrame, Text)
+                                                end
+
                                                 local BindInput = false
                                                 function Toggle:CreateBind(BindConfig: { Default: Enum }?)
                                                     BindConfig = BindConfig or {}
@@ -3917,6 +4483,9 @@ end
                                                         end
                                                         Bind.Value = BindValue.Name
                                                         BindBox.Text = BindValue.Name
+                                                    end
+
+                                                    function Bind:SetName(Text: string)
                                                     end
 
                                                     AddConnection(BindBox.MouseButton1Up, function()
@@ -4153,6 +4722,11 @@ end
                                                         )
                                                     end
 
+                                                    function Button:SetName(Text: string)
+                                                        ButtonText.Text = Text
+                                                        UpdateSearchName(ButtonFrame, Text)
+                                                    end
+
                                                     AddConnection(ResetButton.MouseButton1Up, function()
                                                         ColorH, ColorS, ColorV = Color3.toHSV(ColorpickerConfig.DefaultColor)
                                                         TransparencyColor = ColorpickerConfig.DefaultTransparency
@@ -4334,7 +4908,7 @@ end
                                                 LabelConfig = LabelConfig or {}
                                                 LabelConfig.Name = LabelConfig.Name or "Label"
 
-                                                local Label = {}
+                                                local Label = { Name = LabelConfig.Name, Type = "Label"}
 
                                                 if not ToggleFrame:FindFirstChild("SettingsHolder") then
                                                     ItemHolderSettings = CreateElement("FakeFrame", {
@@ -4430,6 +5004,16 @@ end
                                                     local TextBounds = LabelText.TextBounds
                                                     PlayTween(LabelFrame, 0.1, { Size = UDim2.new(1, -20, 0, TextBounds.Y + 10) })
                                                     PlayTween(LabelParentFrame, 0.1, { Size = UDim2.new(1, 0, 0, TextBounds.Y + 10) })
+                                                end
+
+                                                function Label:SetName(Text: string)
+                                                    LabelText.Text = Text
+                                                    LabelConfig.Name = Text
+
+                                                    local TextBounds = LabelText.TextBounds
+                                                    PlayTween(LabelFrame, 0.1, { Size = UDim2.new(1, -20, 0, TextBounds.Y + 10) })
+                                                    PlayTween(LabelParentFrame, 0.1, { Size = UDim2.new(1, 0, 0, TextBounds.Y + 10) })
+                                                    UpdateSearchName(LabelFrame, Text)
                                                 end
 
                                                 local OpenedLabel
@@ -4589,6 +5173,11 @@ end
                                                     TextboxConfig.Callback(Value.Text)
                                                 end
 
+                                                function Textbox:SetName(Text: string)
+                                                    TextboxText.Text = Text
+                                                    UpdateSearchName(TextboxFrame, Text)
+                                                end
+
                                                 local function UpdateSize()
                                                     PlayTween(Value, 0.1, { 
                                                         Size = UDim2.new(
@@ -4664,7 +5253,7 @@ end
                                             UI.Elements.Elements[#UI.Elements.Elements+1] = ToggleFrame
                                             UI.SearchElements[#UI.SearchElements+1] = { 
                                                 Type = "Toggle", 
-                                                Name = ToggleConfig.Name:lower(), 
+                                                Name = ToggleConfig.Name, 
                                                 Window = WindowConfig.Name,
                                                 Frame = ToggleFrame,
                                                 Side = SectionConfig.Side
@@ -4783,15 +5372,32 @@ end
                                                 })
                                             end)
 
+                                            local BlacklistKeys = {
+                                                Enum.UserInputType.None,
+                                                Enum.KeyCode.None,
+                                                Enum.KeyCode.Backspace,
+                                                Enum.KeyCode.Escape, 
+                                                Enum.UserInputType.Touch,
+                                                Enum.UserInputType.MouseButton1
+                                            }; local function CheckKey(Key)
+                                                for _, Item in BlacklistKeys do if Item == Key then return false end end
+                                                return true 
+                                            end
+
                                             function Bind:Set(Key)
                                                 local BindValue = GetBind(Key)
-                                                if not BindValue or BindValue == Enum.KeyCode.None or BindValue == Enum.UserInputType.None or BindValue == Enum.KeyCode.Backspace or BindValue == Enum.KeyCode.Escape then
+                                                if not BindValue or not CheckKey(BindValue) then
                                                     Bind.Value = ""
                                                     BindBox.Text = "None"
                                                     return
                                                 end
                                                 Bind.Value = BindValue.Name
                                                 BindBox.Text = BindValue.Name
+                                            end
+
+                                            function Bind:SetName(Text: string)
+                                                BindText.Text = Text
+                                                UpdateSearchName(BindFrame, Text)
                                             end
 
                                             AddConnection(BindFrame.MouseButton1Up, function()
@@ -4835,7 +5441,7 @@ end
                                             UI.Elements.LittleTexts[#UI.Elements.LittleTexts+1] = BindBox
                                             UI.SearchElements[#UI.SearchElements+1] = { 
                                                 Type = "Bind", 
-                                                Name = BindConfig.Name:lower(), 
+                                                Name = BindConfig.Name, 
                                                 Window = WindowConfig.Name,
                                                 Frame = BindFrame,
                                                 Side = SectionConfig.Side
@@ -4862,6 +5468,7 @@ end
                                             SliderConfig.Increment = SliderConfig.Increment or 1
                                             SliderConfig.ValueName = SliderConfig.ValueName or ""
                                             SliderConfig.Flag = SliderConfig.Flag or string_format("Slider%s", UI.ElementCounter)
+                                            SliderConfig.ValueMap = SliderConfig.ValueMap or {}
                                             SliderConfig.Callback = SliderConfig.Callback or function() end
                                             SliderConfig.InputEndedCallback = SliderConfig.InputEndedCallback or function() end
 
@@ -4937,14 +5544,34 @@ end
                                             local Focused = false
 
                                             function Slider:Set(Value)
-                                                Slider.Value = math.clamp(Round(Value, SliderConfig.Increment), SliderConfig.Min, SliderConfig.Max)
-                                                
+                                                if #SliderConfig.ValueMap > 0 then
+                                                    local Closest = SliderConfig.ValueMap[1]
+                                                    local SmallestDiff = math.abs(Value - Closest)
+
+                                                    for _, MapValue in next, SliderConfig.ValueMap do
+                                                        local Diff = math.abs(Value - MapValue)
+                                                        if Diff < SmallestDiff then
+                                                            SmallestDiff = Diff
+                                                            Closest = MapValue
+                                                        end
+                                                    end
+
+                                                    Slider.Value = Closest
+                                                else
+                                                    Slider.Value = math.clamp(Round(Value, SliderConfig.Increment), SliderConfig.Min, SliderConfig.Max)
+                                                end
+
                                                 PlayTween(Bar, {0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out}, {
                                                     Size = UDim2.fromScale((Slider.Value - SliderConfig.Min) / (SliderConfig.Max - SliderConfig.Min), 1)
                                                 }):Play()
 
                                                 SliderValue.Text = string_format("%s%s", tostring(Slider.Value), SliderConfig.ValueName)
                                                 SliderConfig.Callback(Slider.Value)
+                                            end
+
+                                            function Slider:SetName(Text: string)
+                                                SliderText.Text = Text
+                                                UpdateSearchName(SliderFrame, Text)
                                             end
 
                                             function Slider:SetMax(Value)
@@ -5024,7 +5651,7 @@ end
                                             UI.Elements.Elements[#UI.Elements.Elements+1] = SliderFrame
                                             UI.SearchElements[#UI.SearchElements+1] = { 
                                                 Type = "Slider", 
-                                                Name = SliderConfig.Name:lower(), 
+                                                Name = SliderConfig.Name, 
                                                 Window = WindowConfig.Name,
                                                 Frame = SliderFrame,
                                                 Side = SectionConfig.Side
@@ -5112,6 +5739,11 @@ end
                                                 TextboxConfig.Callback(Text)
                                             end
 
+                                            function Textbox:SetName(Text: string)
+                                                TextboxText.Text = Text
+                                                UpdateSearchName(TextboxFrame, Text)
+                                            end
+
                                             local function UpdateSize()
                                                 PlayTween(Value, 0.1, { 
                                                     Size = UDim2.new(
@@ -5145,7 +5777,7 @@ end
                                             UI.Elements.Elements[#UI.Elements.Elements+1] = TextboxFrame
                                             UI.SearchElements[#UI.SearchElements+1] = { 
                                                 Type = "Textbox", 
-                                                Name = TextboxConfig.Name:lower(), 
+                                                Name = TextboxConfig.Name, 
                                                 Window = WindowConfig.Name,
                                                 Frame = TextboxFrame,
                                                 Side = SectionConfig.Side
@@ -5177,6 +5809,7 @@ end
                                                 Type = "Dropdown"
                                             }
                                             local SelectedOptions = {}
+                                            local SavedOptions = DropdownConfig.Multi and {} or ""
 
                                             local DropdownFrame = CreateElement("TextButton", {
                                                 Name = "DropdownFrame",
@@ -5287,6 +5920,15 @@ end
                                                             for i, OptionSelect in SelectedOptions do
                                                                 if Option ~= OptionSelect then continue end
                                                                 table.remove(SelectedOptions, i)
+                                                                
+                                                                if type(SavedOptions) == "table" then
+                                                                    for i2, OptionSelect2 in SavedOptions do
+                                                                        if Option ~= OptionSelect2 then continue end
+                                                                        table.remove(SavedOptions, i2)
+                                                                        break
+                                                                    end
+                                                                end
+                                                                
                                                                 DropdownConfig.Callback(SelectedOptions)
                                                             end
                                                         else
@@ -5306,6 +5948,7 @@ end
                                                         DropdownConfig.Callback(Option)
                                                         SelectedItemBox.NameText.Text = Option
                                                         Dropdown.Value = Option
+                                                        SavedOptions = Option
                                                     else
                                                         if not DeSelected then
                                                             local AlreadySelected = false
@@ -5318,6 +5961,19 @@ end
                                                             
                                                             if not AlreadySelected then
                                                                 table.insert(SelectedOptions, Option)
+                                                                local AlreadySaved = false
+                                                                
+                                                                if type(SavedOptions) == "table" then
+                                                                    for _, OptionSelect in SavedOptions do
+                                                                        if Option == OptionSelect then AlreadySaved = true; break end
+                                                                    end
+                                                                end
+                                                                
+                                                                if not AlreadySaved then 
+                                                                    if type(SavedOptions) ~= "table" then SavedOptions = {} end
+                                                                    table.insert(SavedOptions, Option) 
+                                                                end
+                                                                
                                                                 DropdownConfig.Callback(SelectedOptions)
                                                             end
                                                         end
@@ -5350,6 +6006,7 @@ end
 
                                             function Dropdown:Set(Options: string | table)
                                                 SelectedOptions = {}
+                                                SavedOptions = DropdownConfig.Multi and {} or ""
 
                                                 for _, Button in ItemHolder.Holder:GetChildren() do
                                                     if Button.Name == "UIListLayout" then continue end
@@ -5365,10 +6022,18 @@ end
                                                 if typeof(Options) == "string" then
                                                     DropdownSet(Options, false)
                                                     Dropdown.Value = Options
+                                                    SavedOptions = Options
                                                 else
                                                     for _, Option in Options do DropdownSet(Option, false) end
                                                     Dropdown.Value = SelectedOptions
+                                                    SavedOptions = {}
+                                                    for _, Option in SelectedOptions do SavedOptions[#SavedOptions+1] = Option end
                                                 end
+                                            end
+
+                                            function Dropdown:SetName(Text: string)
+                                                DropdownText.Text = Text
+                                                UpdateSearchName(DropdownFrame, Text)
                                             end
 
                                             local AbsoluteContentSize = ItemHolder.Holder.UIListLayout.AbsoluteContentSize
@@ -5397,12 +6062,20 @@ end
                                                     CanBeClosed = true
                                                 end
                                             end
-                                            
+
                                             local function AddOptions(OptionsAdd, NeedSet, ToSelect)
                                                 AddConnection(ItemHolder.Holder.UIListLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
-                                                    local AbsoluteContentSize = ItemHolder.Holder.UIListLayout.AbsoluteContentSize
-                                                    ItemHolder.Holder.CanvasSize = UDim2.new(0, 0, 0, AbsoluteContentSize.Y)
-                                                    ItemHolder.Size = UDim2.new(1, 0, 0, math.clamp(AbsoluteContentSize.Y, 1, 250)) 
+                                                    local NewContentSize = ItemHolder.Holder.UIListLayout.AbsoluteContentSize
+                                                    ItemHolder.Holder.CanvasSize = UDim2.new(0, 0, 0, NewContentSize.Y)
+                                                    
+                                                    local NewSizeY = math.clamp(NewContentSize.Y, 1, 250)
+                                                    
+                                                    if Opened then
+                                                        PlayTween(ItemHolder, 0.2, { Size = UDim2.new(1, 0, 0, NewSizeY) })
+                                                        PlayTween(DropdownFrame, 0.2, { Size = UDim2.new(1, 0, 0, NewSizeY + 30) })
+                                                    else
+                                                        ItemHolder.Size = UDim2.new(1, 0, 0, NewSizeY)
+                                                    end
                                                 end)
 
                                                 for i, Option in OptionsAdd do
@@ -5513,12 +6186,15 @@ end
                                             function Dropdown:Refresh(OptionsAdd)
                                                 local OldSelected = {}
                                                 if DropdownConfig.Multi then
-                                                    for _, Option in SelectedOptions do OldSelected[#OldSelected+1] = Option end
+                                                    if type(SavedOptions) == "table" then
+                                                        for _, Option in SavedOptions do OldSelected[#OldSelected+1] = Option end
+                                                    end
                                                 else
-                                                    if Dropdown.Value ~= "" and Dropdown.Value ~= nil then OldSelected[1] = Dropdown.Value end
+                                                    if SavedOptions ~= "" and SavedOptions ~= nil then OldSelected[1] = SavedOptions end
                                                 end
 
                                                 SelectedOptions = {}
+                                                SavedOptions = DropdownConfig.Multi and {} or ""
 
                                                 for _, Button in ItemHolder.Holder:GetChildren() do
                                                     if Button.Name == "UIListLayout" then continue end
@@ -5539,6 +6215,21 @@ end
                                                 AddOptions(OptionsAdd, false, nil)
 
                                                 for _, Option in OldSelected do
+                                                    if DropdownConfig.Multi then
+                                                        local AlreadySaved = false
+                                                        if type(SavedOptions) == "table" then
+                                                            for _, OptionSelect in SavedOptions do
+                                                                if Option == OptionSelect then AlreadySaved = true; break end
+                                                            end
+                                                        end
+                                                        if not AlreadySaved then 
+                                                            if type(SavedOptions) ~= "table" then SavedOptions = {} end
+                                                            table.insert(SavedOptions, Option) 
+                                                        end
+                                                    else
+                                                        SavedOptions = Option
+                                                    end
+
                                                     local OptionButton = ItemHolder.Holder:FindFirstChild(string_format("ButtonFrame_%s", tostring(Option)))
                                                     if not OptionButton then continue end
                                                     DropdownSet(Option, false)
@@ -5546,6 +6237,7 @@ end
 
                                                 if not DropdownConfig.Multi and #OldSelected == 0 then
                                                     Dropdown.Value = ""
+                                                    SavedOptions = ""
                                                 end
                                             end
 
@@ -5569,7 +6261,7 @@ end
                                             UI.Elements.LittleTexts[#UI.Elements.LittleTexts+1] = SelectedItemBox.NameText
                                             UI.SearchElements[#UI.SearchElements+1] = { 
                                                 Type = "Dropdown", 
-                                                Name = DropdownConfig.Name:lower(), 
+                                                Name = DropdownConfig.Name, 
                                                 Window = WindowConfig.Name,
                                                 Frame = DropdownFrame,
                                                 Side = SectionConfig.Side
@@ -5780,7 +6472,7 @@ end
 
                                             function Colorpicker:Set(Value, Transp)
                                                 Colorpicker.Value = Value
-                                                Colorpicker.TransparencyValue = Transp
+                                                Colorpicker.TransparencyValue = Transp or 0
                                                 ColorpickerBox.BackgroundColor3 = Colorpicker.Value
                                                 ColorpickerBox.BackgroundTransparency = Colorpicker.TransparencyValue
                                                 
@@ -5788,6 +6480,11 @@ end
                                                     Colorpicker.Value, 
                                                     Colorpicker.TransparencyValue
                                                 )
+                                            end
+
+                                            function Colorpicker:SetName(Text: string)
+                                                ColorpickerText.Text = Text
+                                                UpdateSearchName(ColorpickerFrame, Text)
                                             end
 
                                             local function ToggleColorpicker(Open: boolean)
@@ -5955,7 +6652,7 @@ end
                                             UI.Elements.Elements[#UI.Elements.Elements+1] = ColorpickerFrame
                                             UI.SearchElements[#UI.SearchElements+1] = { 
                                                 Type = "Colorpicker", 
-                                                Name = ColorpickerConfig.Name:lower(), 
+                                                Name = ColorpickerConfig.Name, 
                                                 Window = WindowConfig.Name,
                                                 Frame = ColorpickerFrame,
                                                 Side = SectionConfig.Side
@@ -5966,10 +6663,38 @@ end
                                             return Colorpicker
                                         end
 
+                                        UI.Flags[SectionConfig.Flag] = Section
                                         return Section
                                     end
 
+                                UI.Flags[TabConfig.Flag] = Tab
                                 return Tab
+                            end
+
+                            function Window:SetName(Text: string)
+                                WindowFrame.TopBar.NameText.Text = Text
+
+                                local Info = UI.OneWindowWindowInfoByName and UI.OneWindowWindowInfoByName[WindowConfig.Name]
+                                if Info then
+                                    Info.DisplayName = Text
+
+                                    if UI.OneWindowCurrentWindowName == WindowConfig.Name and UI.OneWindowFrame then
+                                        UI.OneWindowFrame.TopBar.NameText.Text = Text
+                                    end
+                                end
+                            end
+
+                            function Window:SetDescription(Text: string)
+                                WindowFrame.TopBar.Description.Text = Text
+
+                                local Info = UI.OneWindowWindowInfoByName and UI.OneWindowWindowInfoByName[WindowConfig.Name]
+                                if Info then
+                                    Info.Description = Text
+
+                                    if UI.OneWindowCurrentWindowName == WindowConfig.Name and UI.OneWindowFrame then
+                                        UI.OneWindowFrame.TopBar.Description.Text = Text
+                                    end
+                                end
                             end
 
                         -- Connections
@@ -6079,8 +6804,7 @@ end
                                 Window:ToggleContextMenu(false)
                             end)
 
-                            local WindowUp
-                            WindowUp = function()
+                            local function WindowUp()
                                 local MaxZ = 0
                                 local ParentFolder = WindowFrame.Parent
 
@@ -6289,9 +7013,21 @@ end
                                 }
                                 local IsBinding
 
+                                local BlacklistKeys = {
+                                    Enum.UserInputType.None,
+                                    Enum.KeyCode.None,
+                                    Enum.KeyCode.Backspace,
+                                    Enum.KeyCode.Escape, 
+                                    Enum.UserInputType.Touch,
+                                    Enum.UserInputType.MouseButton1
+                                }; local function CheckKey(Key)
+                                    for _, Item in BlacklistKeys do if Item == Key then return false end end
+                                    return true 
+                                end
+
                                 function Bind:Set(Key)
                                     local BindValue = GetBind(Key)
-                                    if not BindValue or BindValue == Enum.KeyCode.None or BindValue == Enum.UserInputType.None or BindValue == Enum.KeyCode.Backspace or BindValue == Enum.KeyCode.Escape then
+                                    if not BindValue or not CheckKey(BindValue) then
                                         Bind.Value = ""
                                         BindBox.Text = "None"
                                         return
@@ -6332,6 +7068,7 @@ end
 
                         UI.Windows[WindowConfig.Name] = Window
                         UI.Windows[WindowConfig.Name].TaskbarIcon = TaskbarIcon
+                        UI.Flags[WindowConfig.Flag] = Window
 
                         return Window
                     end
@@ -6412,321 +7149,414 @@ end
                     function Taskbar:CreateNotification(NotitficationConfig: {
                         Name: string, Desctiption: string, Duration: number,
                         Sound: string, Volume: number, Group: string
-                    }) task.spawn(function()
-                        if not UI.NotificationSettings.Enabled then return end
+                    })
+                        task.spawn(function()
+                            if not UI.NotificationSettings.Enabled then return end
 
-                        NotitficationConfig = NotitficationConfig or {}
-                        NotitficationConfig.Name = NotitficationConfig.Name or "Notification"
-                        NotitficationConfig.Description = NotitficationConfig.Description or "Description"
-                        NotitficationConfig.Duration = NotitficationConfig.Duration or 3
-                        NotitficationConfig.Group = NotitficationConfig.Group or "DefaultNotification"
+                            NotitficationConfig = NotitficationConfig or {}
+                            NotitficationConfig.Name = NotitficationConfig.Name or "Notification"
+                            NotitficationConfig.Description = NotitficationConfig.Description or "Description"
+                            NotitficationConfig.Duration = NotitficationConfig.Duration or 3
+                            NotitficationConfig.Group = NotitficationConfig.Group or "DefaultNotification"
 
-                        UI.NotificationSettings.NotificationsCounter += 1
-                        NotificationsHubFrame.AllParentFakeFrame.StatusFrame.NameText.Text = "Notifications: "..tostring(UI.NotificationSettings.NotificationsCounter)
-                        
-                        local IsGroup, NotificationFrame = false, nil
+                            UI.NotificationSettings.NotificationsCounter += 1
+                            NotificationsHubFrame.AllParentFakeFrame.StatusFrame.NameText.Text = "Notifications: " .. tostring(UI.NotificationSettings.NotificationsCounter)
 
-                        for _, Notification in MainFrame.NotificationsFrame:GetChildren() do
-                            local StringValue = Notification:FindFirstChild("Value")
-                            if StringValue and StringValue.Value == NotitficationConfig.Group then
-                                IsGroup = true
-                                NotificationFrame = Notification
-                                break
-                            end
-                        end
+                            local IsOneWindow = UI.OneWindowEnabled
+                            local NotificationParent = IsOneWindow and OneWindowNotifications or MainFrame.NotificationsFrame
 
-                        if not IsGroup then
-                            UI.NotificationSettings.NotificationOrder += 1
-                            NotificationFrame = CreateElement("RoundFrame", {
-                                Name = "NotificationFrame",
-                                Size = UDim2.new(1, 0, 0, 0),
-                                Position = UDim2.new(0.5, 0, 0, -10),
-                                AnchorPoint = Vector2.new(0.5, 1),
-                                Parent = MainFrame.NotificationsFrame,
-                                BackgroundColor3 = Theme.TaskbarColor,
-                                BackgroundTransparency = Theme.TaskbarTransparency,
-                                Visible = true,
-                                ClipsDescendants = true,
-                                LayoutOrder = UI.NotificationSettings.NotificationOrder
-                            }, {
-                                CreateElement("TextLabel", {
-                                    Name = "NameText",
-                                    Text = NotitficationConfig.Name,
-                                    TextXAlignment = Enum.TextXAlignment.Left,
-                                    TextYAlignment = Enum.TextYAlignment.Top,
-                                    BackgroundTransparency = 1,
-                                    AnchorPoint = Vector2.new(0, 0),
-                                    Size = UDim2.new(1, -20, 0, 10),
-                                    Position = UDim2.new(0, 10, 0, 5),
-                                    TextColor3 = Theme.TextColor,
-                                    Font = Theme.Font,
-                                    TextSize = 18,
-                                    BorderSizePixel = 0,
-                                    TextWrapped = true
-                                }),
-                                CreateElement("TextLabel", {
-                                    Name = "DescriptionText",
-                                    Text = NotitficationConfig.Description,
-                                    TextXAlignment = Enum.TextXAlignment.Left,
-                                    TextYAlignment = Enum.TextYAlignment.Top,
-                                    BackgroundTransparency = 1,
-                                    AnchorPoint = Vector2.new(0, 0),
-                                    Size = UDim2.new(1, -20, 0, 10),
-                                    TextColor3 = Theme.LittleTextColor,
-                                    TextTransparency = Theme.LittleTextTransparency,
-                                    Position = UDim2.new(0, 10, 0, 10),
-                                    Font = Theme.LittleFont,
-                                    TextSize = 18,
-                                    BorderSizePixel = 0,
-                                    TextWrapped = true
-                                }),
-                                CreateElement("StringValue", { Value = NotitficationConfig.Group }),
-                                CreateElement("Noise"),
-                                CreateElement("Vingette"),
-                                CreateElement("BackgroundImage"),
-                            })
+                            if IsOneWindow then
+                                local ScreenGui = UI.OneWindowFrame:FindFirstAncestorOfClass("ScreenGui")
 
-                            AddConnection(NotificationFrame.MouseEnter, function()
-                                UI.AutoCloseSettings.Hovered = true
-                                if UI.AutoCloseSettings.CloseFunc then
-                                    task.cancel(UI.AutoCloseSettings.CloseFunc)
-                                    UI.AutoCloseSettings.CloseFunc = nil
+                                if not ScreenGui then return end
+
+                                NotificationParent = ScreenGui:FindFirstChild("OneWindowNotifications")
+
+                                if not NotificationParent then
+                                    NotificationParent = CreateElement("FakeFrame", {
+                                        Name = "OneWindowNotifications",
+                                        Size = UDim2.new(0, 380, 0, 0),
+                                        AutomaticSize = Enum.AutomaticSize.Y,
+                                        Position = UDim2.new(1, -10, 0, 20),
+                                        AnchorPoint = Vector2.new(1, 0),
+                                        BackgroundTransparency = 1,
+                                        ClipsDescendants = false,
+                                        ZIndex = 200,
+                                        Parent = ScreenGui
+                                    }, {
+                                        CreateElement("UIListLayout", {
+                                            FillDirection = Enum.FillDirection.Vertical,
+                                            SortOrder = Enum.SortOrder.LayoutOrder,
+                                            Padding = UDim.new(0, 8),
+                                            HorizontalAlignment = Enum.HorizontalAlignment.Right,
+                                            VerticalAlignment = Enum.VerticalAlignment.Top
+                                        })
+                                    })
                                 end
-
-                                if UI.AutoCloseSettings.Enabled and not UI.AutoCloseSettings.Opened then
-                                    PlayTween(MainFrame.MainFakeCenterFrame, UI.AutoCloseSettings.Speed, { Position = UDim2.new(0.5, 0, 0.5, 0) })
-                                end
-                            end)
-
-                            AddConnection(NotificationFrame.MouseLeave, function()
-                                if UI.AutoCloseSettings.Opened then return end
-
-                                UI.AutoCloseSettings.Hovered = false
-
-                                if not UI.AutoCloseSettings.Enabled then return end
-                                if ToggledStart or ToggledNotificationsHub then return end
-
-                                if UI.AutoCloseSettings.CloseFunc then
-                                    task.cancel(UI.AutoCloseSettings.CloseFunc)
-                                    UI.AutoCloseSettings.CloseFunc = nil
-                                end
-
-                                UI.AutoCloseSettings.CloseFunc = task.delay(UI.AutoCloseSettings.Delay, function()
-                                    UI.AutoCloseSettings.CloseFunc = nil
-                                    if UI.AutoCloseSettings.Hovered then return end
-                                    if UI.AutoCloseSettings.Opened then return end
-                                    if ToggledStart or ToggledNotificationsHub then return end
-                                    PlayTween(MainFrame.MainFakeCenterFrame, UI.AutoCloseSettings.Speed, { Position = UDim2.new(0.5, 0, 1.5, 0) })
-                                end)
-                            end)
-
-                            local NameText, DescriptionText = NotificationFrame.NameText, NotificationFrame.DescriptionText
-                            local IsMoreThanFrame = NameText.TextBounds.X + 30 + DescriptionText.TextBounds.X >= NotificationFrame.AbsoluteSize.X
-                            NotificationFrame:SetAttribute("IsMoreThanFrame", IsMoreThanFrame)
-                            NotificationFrame:SetAttribute("FullDescription", NotitficationConfig.Description)
-                            local SizeY, PosY
-
-                            if IsMoreThanFrame then DescriptionText.Text = "..." end
-
-                            local CounterOffset = 0
-                            local function UpdateSizes()
-                                NameText.Size = UDim2.new(1, -20, 0, NameText.TextBounds.Y + 20)
-                                DescriptionText.Size = UDim2.new(1, -20, 0, DescriptionText.TextBounds.Y + 20)
-
-                                if NotificationFrame:FindFirstChild("CounterFrame") then
-                                    CounterOffset = NotificationFrame.CounterFrame.CounterText.TextBounds.X + 10
-                                end
-
-                                NameText.Position = UDim2.new(0, 10 + CounterOffset, 0, 5)
-
-                                if NameText.TextBounds.X + 30 + DescriptionText.TextBounds.X <= NotificationFrame.AbsoluteSize.X - CounterOffset then
-                                    SizeY = UDim2.new(1, 0, 0, 30)
-                                    PosY = UDim2.new(0, NameText.TextBounds.X + 20 + CounterOffset, 0, 5)
-                                else
-                                    SizeY = UDim2.new(1, 0, 0, NameText.TextBounds.Y + 15 + DescriptionText.TextBounds.Y)
-                                    PosY = UDim2.new(0, 10 + CounterOffset, 0, NameText.TextBounds.Y + 10)
-                                end
-
-                                DescriptionText.Position = PosY
-                                PlayTween(NotificationFrame, 0.2, {Size = SizeY})
                             end
 
-                            AddConnection(NameText:GetPropertyChangedSignal("TextBounds"), UpdateSizes)
-                            AddConnection(DescriptionText:GetPropertyChangedSignal("TextBounds"), UpdateSizes)
-                            AddConnection(NameText:GetPropertyChangedSignal("Text"), UpdateSizes)
-                            AddConnection(DescriptionText:GetPropertyChangedSignal("Text"), UpdateSizes)
+                            local IsGroup, NotificationFrame = false, nil
 
-                            AddConnection(NotificationFrame.MouseEnter, function()
-                                if NotificationFrame:GetAttribute("IsMoreThanFrame") then 
-                                    DescriptionText.Position = UDim2.new(0, 10 + CounterOffset, 0, NameText.TextBounds.Y + 10)
-                                    DescriptionText.Text = NotificationFrame:GetAttribute("FullDescription")
+                            for _, Notification in NotificationParent:GetChildren() do
+                                local StringValue = Notification:FindFirstChild("Value")
+                                if StringValue and StringValue.Value == NotitficationConfig.Group then
+                                    IsGroup = true
+                                    NotificationFrame = Notification
+                                    break
                                 end
-                            end)
+                            end
 
-                            AddConnection(NotificationFrame.MouseLeave, function()
-                                if NotificationFrame:GetAttribute("IsMoreThanFrame") then DescriptionText.Text = "..." end
-                            end)
+                            if not IsGroup then
+                                UI.NotificationSettings.NotificationOrder += 1
 
-                            task.wait()
-                            UpdateSizes()
-                            PlaySound(UI.NotificationSettings.Sound, UI.NotificationSettings.Volume)
-                            PlayTween(NotificationFrame, 0.2, { Size = SizeY })
-
-                            UI.Elements.Texts[#UI.Elements.Texts+1] = NotificationFrame.NameText
-                            UI.Elements.LittleTexts[#UI.Elements.LittleTexts+1] = NotificationFrame.DescriptionText
-                        else
-                            local CounterFrame = NotificationFrame:FindFirstChild("CounterFrame")
-                            local Counter = 1
-
-                            if CounterFrame then
-                                Counter = tonumber(CounterFrame.CounterText.Text:match("%d+")) + 1
-                                CounterFrame.CounterText.Text = string_format("x%s", Counter)
-                            else
-                                CounterFrame = CreateElement("RoundFrame", {
-                                    Name = "CounterFrame",
-                                    Size = UDim2.new(0, 0, 0, 20),
-                                    Position = UDim2.new(0, 5, 0.5, 0),
-                                    AnchorPoint = Vector2.new(0, 0.5),
-                                    BackgroundTransparency = 0.9,
-                                    BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-                                    Parent = NotificationFrame
-                                }, {
+                                local NotificationChildren = {
                                     CreateElement("TextLabel", {
-                                        Name = "CounterText",
-                                        Text = "x2",
-                                        TextXAlignment = Enum.TextXAlignment.Center,
-                                        TextYAlignment = Enum.TextYAlignment.Center,
+                                        Name = "NameText",
+                                        Text = NotitficationConfig.Name,
+                                        TextXAlignment = Enum.TextXAlignment.Left,
+                                        TextYAlignment = Enum.TextYAlignment.Top,
                                         BackgroundTransparency = 1,
                                         AnchorPoint = Vector2.new(0, 0),
-                                        Size = UDim2.new(1, 0, 1, 0),
+                                        Size = UDim2.new(1, -20, 0, 10),
+                                        Position = UDim2.new(0, 10, 0, 5),
                                         TextColor3 = Theme.TextColor,
+                                        Font = Theme.Font,
+                                        TextSize = 18,
+                                        BorderSizePixel = 0,
+                                        TextWrapped = true
+                                    }),
+                                    CreateElement("TextLabel", {
+                                        Name = "DescriptionText",
+                                        Text = NotitficationConfig.Description,
+                                        TextXAlignment = Enum.TextXAlignment.Left,
+                                        TextYAlignment = Enum.TextYAlignment.Top,
+                                        BackgroundTransparency = 1,
+                                        AnchorPoint = Vector2.new(0, 0),
+                                        Size = UDim2.new(1, -20, 0, 10),
+                                        TextColor3 = Theme.LittleTextColor,
+                                        TextTransparency = Theme.LittleTextTransparency,
+                                        Position = UDim2.new(0, 10, 0, 10),
                                         Font = Theme.LittleFont,
                                         TextSize = 18,
                                         BorderSizePixel = 0,
-                                        TextWrapped = false
+                                        TextWrapped = true
+                                    }),
+                                    CreateElement("StringValue", {
+                                        Name = "Value",
+                                        Value = NotitficationConfig.Group
+                                    }),
+                                    CreateElement("Noise"),
+                                    CreateElement("Vingette")
+                                }
+
+                                table.insert(NotificationChildren, CreateElement("BackgroundImage"))
+
+                                NotificationFrame = CreateElement("RoundFrame", {
+                                    Name = "NotificationFrame",
+                                    Size = UDim2.new(1, 0, 0, 0),
+                                    Position = IsOneWindow and UDim2.new(0, 0, 0, 0) or UDim2.new(0.5, 0, 0, -10),
+                                    AnchorPoint = IsOneWindow and Vector2.new(0, 0) or Vector2.new(0.5, 1),
+                                    Parent = NotificationParent,
+                                    BackgroundColor3 = IsOneWindow and Theme.WindowsColor or Theme.TaskbarColor,
+                                    BackgroundTransparency = IsOneWindow and Theme.WindowsTransparency or Theme.TaskbarTransparency,
+                                    Visible = true,
+                                    ClipsDescendants = true,
+                                    LayoutOrder = UI.NotificationSettings.NotificationOrder
+                                }, NotificationChildren)
+
+                                AddConnection(NotificationFrame.MouseEnter, function()
+                                    UI.AutoCloseSettings.Hovered = true
+
+                                    if UI.AutoCloseSettings.CloseFunc then
+                                        task.cancel(UI.AutoCloseSettings.CloseFunc)
+                                        UI.AutoCloseSettings.CloseFunc = nil
+                                    end
+
+                                    if UI.AutoCloseSettings.Enabled and not UI.AutoCloseSettings.Opened then
+                                        PlayTween(MainFrame.MainFakeCenterFrame, UI.AutoCloseSettings.Speed, {
+                                            Position = UDim2.new(0.5, 0, 0.5, 0)
+                                        })
+                                    end
+                                end)
+
+                                AddConnection(NotificationFrame.MouseLeave, function()
+                                    if UI.AutoCloseSettings.Opened then return end
+
+                                    UI.AutoCloseSettings.Hovered = false
+
+                                    if not UI.AutoCloseSettings.Enabled then return end
+                                    if ToggledStart or ToggledNotificationsHub then return end
+
+                                    if UI.AutoCloseSettings.CloseFunc then
+                                        task.cancel(UI.AutoCloseSettings.CloseFunc)
+                                        UI.AutoCloseSettings.CloseFunc = nil
+                                    end
+
+                                    UI.AutoCloseSettings.CloseFunc = task.delay(UI.AutoCloseSettings.Delay, function()
+                                        UI.AutoCloseSettings.CloseFunc = nil
+                                        if UI.AutoCloseSettings.Hovered then return end
+                                        if UI.AutoCloseSettings.Opened then return end
+                                        if ToggledStart or ToggledNotificationsHub then return end
+
+                                        PlayTween(MainFrame.MainFakeCenterFrame, UI.AutoCloseSettings.Speed, {
+                                            Position = UDim2.new(0.5, 0, 1.5, 0)
+                                        })
+                                    end)
+                                end)
+
+                                local NameText, DescriptionText = NotificationFrame.NameText, NotificationFrame.DescriptionText
+                                local IsMoreThanFrame = NameText.TextBounds.X + 30 + DescriptionText.TextBounds.X >= NotificationFrame.AbsoluteSize.X
+
+                                NotificationFrame:SetAttribute("IsMoreThanFrame", IsMoreThanFrame)
+                                NotificationFrame:SetAttribute("FullDescription", NotitficationConfig.Description)
+
+                                local SizeY, PosY
+
+                                if IsMoreThanFrame then
+                                    DescriptionText.Text = "..."
+                                end
+
+                                local CounterOffset = 0
+
+                                local function UpdateSizes()
+                                    local NameBounds = NameText.TextBounds
+                                    local DescriptionBounds = DescriptionText.TextBounds
+
+                                    NameText.Size = UDim2.new(1, -20, 0, NameBounds.Y + 20)
+                                    DescriptionText.Size = UDim2.new(1, -20, 0, DescriptionBounds.Y + 20)
+
+                                    if NotificationFrame:FindFirstChild("CounterFrame") then
+                                        CounterOffset = NotificationFrame.CounterFrame.CounterText.TextBounds.X + 10
+                                    end
+
+                                    NameText.Position = UDim2.new(0, 10 + CounterOffset, 0, 5)
+
+                                    if NameBounds.Y <= 20 and DescriptionBounds.Y <= 20 and NameBounds.X + 30 + DescriptionBounds.X <= NotificationFrame.AbsoluteSize.X - CounterOffset then
+                                        SizeY = UDim2.new(1, 0, 0, 30)
+                                        PosY = UDim2.new(0, NameBounds.X + 20 + CounterOffset, 0, 5)
+                                    else
+                                        SizeY = UDim2.new(1, 0, 0, NameBounds.Y + DescriptionBounds.Y + 15)
+                                        PosY = UDim2.new(0, 10 + CounterOffset, 0, NameBounds.Y + 10)
+                                    end
+
+                                    DescriptionText.Position = PosY
+                                    PlayTween(NotificationFrame, 0.2, {
+                                        Size = SizeY
+                                    })
+                                end
+
+                                AddConnection(NameText:GetPropertyChangedSignal("TextBounds"), UpdateSizes)
+                                AddConnection(DescriptionText:GetPropertyChangedSignal("TextBounds"), UpdateSizes)
+                                AddConnection(NameText:GetPropertyChangedSignal("Text"), UpdateSizes)
+                                AddConnection(DescriptionText:GetPropertyChangedSignal("Text"), UpdateSizes)
+
+                                AddConnection(NotificationFrame.MouseEnter, function()
+                                    if NotificationFrame:GetAttribute("IsMoreThanFrame") then
+                                        DescriptionText.Position = UDim2.new(0, 10 + CounterOffset, 0, NameText.TextBounds.Y + 10)
+                                        DescriptionText.Text = NotificationFrame:GetAttribute("FullDescription")
+                                    end
+                                end)
+
+                                AddConnection(NotificationFrame.MouseLeave, function()
+                                    if NotificationFrame:GetAttribute("IsMoreThanFrame") then
+                                        DescriptionText.Text = "..."
+                                    end
+                                end)
+
+                                task.wait()
+                                UpdateSizes()
+
+                                PlaySound(UI.NotificationSettings.Sound, UI.NotificationSettings.Volume)
+                                PlayTween(NotificationFrame, 0.2, {
+                                    Size = SizeY
+                                })
+
+                                UI.Elements.Texts[#UI.Elements.Texts + 1] = NotificationFrame.NameText
+                                UI.Elements.LittleTexts[#UI.Elements.LittleTexts + 1] = NotificationFrame.DescriptionText
+                            else
+                                local CounterFrame = NotificationFrame:FindFirstChild("CounterFrame")
+                                local Counter = 1
+
+                                if CounterFrame then
+                                    Counter = tonumber(CounterFrame.CounterText.Text:match("%d+")) + 1
+                                    CounterFrame.CounterText.Text = string_format("x%s", Counter)
+                                else
+                                    CounterFrame = CreateElement("RoundFrame", {
+                                        Name = "CounterFrame",
+                                        Size = UDim2.new(0, 0, 0, 20),
+                                        Position = UDim2.new(0, 5, 0.5, 0),
+                                        AnchorPoint = Vector2.new(0, 0.5),
+                                        BackgroundTransparency = 0.9,
+                                        BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+                                        Parent = NotificationFrame
+                                    }, {
+                                        CreateElement("TextLabel", {
+                                            Name = "CounterText",
+                                            Text = "x2",
+                                            TextXAlignment = Enum.TextXAlignment.Center,
+                                            TextYAlignment = Enum.TextYAlignment.Center,
+                                            BackgroundTransparency = 1,
+                                            AnchorPoint = Vector2.new(0, 0),
+                                            Size = UDim2.new(1, 0, 1, 0),
+                                            TextColor3 = Theme.TextColor,
+                                            Font = Theme.LittleFont,
+                                            TextSize = 18,
+                                            BorderSizePixel = 0,
+                                            TextWrapped = false
+                                        })
+                                    })
+
+                                    local CounterText = CounterFrame.CounterText
+
+                                    AddConnection(CounterText:GetPropertyChangedSignal("Text"), function()
+                                        local TextBounds = CounterText.TextBounds
+                                        PlayTween(CounterFrame, 0.1, {
+                                            Size = UDim2.new(0, TextBounds.X + 10, 0, 20)
+                                        })
+                                    end)
+                                end
+
+                                PlaySound(UI.NotificationSettings.Sound, UI.NotificationSettings.Volume)
+
+                                local CounterText = CounterFrame.CounterText
+
+                                PlayTween(CounterFrame, 0.1, {
+                                    Size = UDim2.new(0, CounterText.TextBounds.X + 10, 0, 20)
+                                })
+
+                                local NameText = NotificationFrame.NameText
+                                local DescriptionText = NotificationFrame.DescriptionText
+
+                                NameText.Text = NotitficationConfig.Name
+                                DescriptionText.Text = NotitficationConfig.Description
+
+                                local IsMoreThanFrame = NameText.TextBounds.X + 30 + DescriptionText.TextBounds.X >= NotificationFrame.AbsoluteSize.X
+
+                                NotificationFrame:SetAttribute("IsMoreThanFrame", IsMoreThanFrame)
+                                NotificationFrame:SetAttribute("FullDescription", NotitficationConfig.Description)
+
+                                if IsMoreThanFrame then
+                                    DescriptionText.Text = "..."
+                                end
+
+                                NameText.Position = UDim2.new(0, 10 + CounterText.TextBounds.X + 10, 0, 5)
+
+                                if NameText.TextBounds.X + 30 + DescriptionText.TextBounds.X <= NotificationFrame.AbsoluteSize.X - CounterText.TextBounds.X - 10 then
+                                    DescriptionText.Position = UDim2.new(0, NameText.TextBounds.X + 20 + CounterText.TextBounds.X + 10, 0, 5)
+                                else
+                                    DescriptionText.Position = UDim2.new(0, 10 + CounterText.TextBounds.X + 10, 0, NameText.TextBounds.Y + 10)
+                                end
+                            end
+
+                            do
+                                local NotificationFrame2 = CreateElement("RoundFrame", {
+                                    Name = "NotificationFrame",
+                                    Size = UDim2.new(1, 0, 0, 0),
+                                    Position = UDim2.new(0.5, 0, 0, -10),
+                                    AnchorPoint = Vector2.new(0.5, 1),
+                                    Parent = NotificationsHubFrame.AllParentFakeFrame,
+                                    BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+                                    BackgroundTransparency = 0.9,
+                                    Visible = true,
+                                    ClipsDescendants = true,
+                                    LayoutOrder = -UI.NotificationSettings.NotificationOrder
+                                }, {
+                                    CreateElement("TextLabel", {
+                                        Name = "NameText",
+                                        Text = NotitficationConfig.Name,
+                                        TextXAlignment = Enum.TextXAlignment.Left,
+                                        TextYAlignment = Enum.TextYAlignment.Top,
+                                        BackgroundTransparency = 1,
+                                        AnchorPoint = Vector2.new(0, 0),
+                                        Size = UDim2.new(1, -20, 0, 10),
+                                        Position = UDim2.new(0, 10, 0, 10),
+                                        TextColor3 = Theme.TextColor,
+                                        Font = Theme.Font,
+                                        TextSize = 18,
+                                        BorderSizePixel = 0,
+                                        TextWrapped = true
+                                    }),
+                                    CreateElement("TextLabel", {
+                                        Name = "DescriptionText",
+                                        Text = NotitficationConfig.Description,
+                                        TextXAlignment = Enum.TextXAlignment.Left,
+                                        TextYAlignment = Enum.TextYAlignment.Top,
+                                        BackgroundTransparency = 1,
+                                        AnchorPoint = Vector2.new(0, 0),
+                                        Size = UDim2.new(1, -20, 0, 10),
+                                        TextColor3 = Theme.LittleTextColor,
+                                        Position = UDim2.new(0, 10, 0, 10),
+                                        Font = Theme.LittleFont,
+                                        TextSize = 18,
+                                        BorderSizePixel = 0,
+                                        TextWrapped = true,
+                                        TextTransparency = Theme.LittleTextTransparency
+                                    }),
+                                    CreateElement("StringValue", {
+                                        Value = NotitficationConfig.Group
                                     })
                                 })
 
-                                local CounterText = CounterFrame.CounterText
-                                AddConnection(CounterText:GetPropertyChangedSignal("Text"), function()
-                                    local TextBounds = CounterText.TextBounds
-                                    PlayTween(CounterFrame, 0.1, { Size = UDim2.new(0, TextBounds.X + 10, 0, 20) })
-                                end)
+                                local NameText2, DescriptionText2 = NotificationFrame2.NameText, NotificationFrame2.DescriptionText
+
+                                local function UpdateSizes()
+                                    NameText2.Size = UDim2.new(1, -20, 0, NameText2.TextBounds.Y + 20)
+                                    DescriptionText2.Size = UDim2.new(1, -20, 0, DescriptionText2.TextBounds.Y + 20)
+                                    DescriptionText2.Position = UDim2.new(0, 10, 0, NameText2.TextBounds.Y + 10)
+                                    NotificationFrame2.Size = UDim2.new(1, 0, 0, NameText2.AbsoluteSize.Y + DescriptionText2.AbsoluteSize.Y - 20)
+                                end
+
+                                UpdateSizes()
+
+                                AddConnection(NameText2:GetPropertyChangedSignal("TextBounds"), UpdateSizes)
+                                AddConnection(DescriptionText2:GetPropertyChangedSignal("TextBounds"), UpdateSizes)
+                                AddConnection(NameText2:GetPropertyChangedSignal("Text"), UpdateSizes)
+                                AddConnection(DescriptionText2:GetPropertyChangedSignal("Text"), UpdateSizes)
+
+                                UI.Elements.Texts[#UI.Elements.Texts + 1] = NotificationFrame2.NameText
+                                UI.Elements.LittleTexts[#UI.Elements.LittleTexts + 1] = NotificationFrame2.DescriptionText
                             end
 
-                            PlaySound(UI.NotificationSettings.Sound, UI.NotificationSettings.Volume)
-                            local CounterText = CounterFrame.CounterText
-                            PlayTween(CounterFrame, 0.1, { Size = UDim2.new(0, CounterText.TextBounds.X + 10, 0, 20) })
+                            task.spawn(function()
+                                task.wait(NotitficationConfig.Duration)
 
-                            local NameText = NotificationFrame.NameText
-                            local DescriptionText = NotificationFrame.DescriptionText
+                                while UI.AutoCloseSettings.Hovered do
+                                    task.wait()
+                                end
 
-                            NameText.Text = NotitficationConfig.Name
-                            DescriptionText.Text = NotitficationConfig.Description
+                                task.wait(2)
 
-                            local IsMoreThanFrame = NameText.TextBounds.X + 30 + DescriptionText.TextBounds.X >= NotificationFrame.AbsoluteSize.X
-                            NotificationFrame:SetAttribute("IsMoreThanFrame", IsMoreThanFrame)
-                            NotificationFrame:SetAttribute("FullDescription", NotitficationConfig.Description)
+                                while UI.AutoCloseSettings.Hovered do
+                                    task.wait()
+                                end
 
-                            if IsMoreThanFrame then DescriptionText.Text = "..." end
-                            NameText.Position = UDim2.new(0, 10 + CounterText.TextBounds.X + 10, 0, 5)
+                                if not NotificationFrame or not NotificationFrame.Parent then return end
 
-                            if NameText.TextBounds.X + 30 + DescriptionText.TextBounds.X <= NotificationFrame.AbsoluteSize.X - CounterText.TextBounds.X - 10 then
-                                DescriptionText.Position = UDim2.new(0, NameText.TextBounds.X + 20 + CounterText.TextBounds.X + 10, 0, 5)
-                            else
-                                DescriptionText.Position = UDim2.new(0, 10 + CounterText.TextBounds.X + 10, 0, NameText.TextBounds.Y + 10)
-                            end
-                        end
+                                if NotificationFrame:FindFirstChild("CounterFrame") then
+                                    local CounterText = NotificationFrame.CounterFrame.CounterText
+                                    local Counter = tonumber(CounterText.Text:match("%d+")) - 1
 
-                        do -- Notifications Hub
-                            local NotificationFrame2 = CreateElement("RoundFrame", {
-                                Name = "NotificationFrame",
-                                Size = UDim2.new(1, 0, 0, 0),
-                                Position = UDim2.new(0.5, 0, 0, -10),
-                                AnchorPoint = Vector2.new(0.5, 1),
-                                Parent = NotificationsHubFrame.AllParentFakeFrame,
-                                BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-                                BackgroundTransparency = 0.9,
-                                Visible = true,
-                                ClipsDescendants = true,
-                                LayoutOrder = -UI.NotificationSettings.NotificationOrder
-                            }, {
-                                CreateElement("TextLabel", {
-                                    Name = "NameText",
-                                    Text = NotitficationConfig.Name,
-                                    TextXAlignment = Enum.TextXAlignment.Left,
-                                    TextYAlignment = Enum.TextYAlignment.Top,
-                                    BackgroundTransparency = 1,
-                                    AnchorPoint = Vector2.new(0, 0),
-                                    Size = UDim2.new(1, -20, 0, 10),
-                                    Position = UDim2.new(0, 10, 0, 10),
-                                    TextColor3 = Theme.TextColor,
-                                    Font = Theme.Font,
-                                    TextSize = 18,
-                                    BorderSizePixel = 0,
-                                    TextWrapped = true
-                                }),
-                                CreateElement("TextLabel", {
-                                    Name = "DescriptionText",
-                                    Text = NotitficationConfig.Description,
-                                    TextXAlignment = Enum.TextXAlignment.Left,
-                                    TextYAlignment = Enum.TextYAlignment.Top,
-                                    BackgroundTransparency = 1,
-                                    AnchorPoint = Vector2.new(0, 0),
-                                    Size = UDim2.new(1, -20, 0, 10),
-                                    TextColor3 = Theme.LittleTextColor,
-                                    Position = UDim2.new(0, 10, 0, 10),
-                                    Font = Theme.LittleFont,
-                                    TextSize = 18,
-                                    BorderSizePixel = 0,
-                                    TextWrapped = true,
-                                    TextTransparency = Theme.LittleTextTransparency
-                                }),
-                                CreateElement("StringValue", { Value = NotitficationConfig.Group }),
-                            })
+                                    if Counter <= 1 then
+                                        PlayTween(NotificationFrame, 0.2, {
+                                            Size = UDim2.new(1, 0, 0, 0)
+                                        })
 
-                            local NameText2, DescriptionText2 = NotificationFrame2.NameText, NotificationFrame2.DescriptionText
+                                        task.wait(0.2)
+                                        NotificationFrame:Destroy()
+                                    else
+                                        CounterText.Text = string_format("x%s", Counter)
+                                    end
+                                else
+                                    PlayTween(NotificationFrame, 0.2, {
+                                        Size = UDim2.new(1, 0, 0, 0)
+                                    })
 
-                            local function UpdateSizes()
-                                NameText2.Size = UDim2.new(1, -20, 0, NameText2.TextBounds.Y + 20)
-                                DescriptionText2.Size = UDim2.new(1, -20, 0, DescriptionText2.TextBounds.Y + 20)
-                                DescriptionText2.Position = UDim2.new(0, 10, 0, NameText2.TextBounds.Y + 10)
-                                NotificationFrame2.Size = UDim2.new(1, 0, 0, NameText2.AbsoluteSize.Y + DescriptionText2.AbsoluteSize.Y - 20)
-                            end; UpdateSizes()
-
-                            AddConnection(NameText2:GetPropertyChangedSignal("TextBounds"), UpdateSizes)
-                            AddConnection(DescriptionText2:GetPropertyChangedSignal("TextBounds"), UpdateSizes)
-                            AddConnection(NameText2:GetPropertyChangedSignal("Text"), UpdateSizes)
-                            AddConnection(DescriptionText2:GetPropertyChangedSignal("Text"), UpdateSizes)
-
-                            UI.Elements.Texts[#UI.Elements.Texts+1] = NotificationFrame2.NameText
-                            UI.Elements.LittleTexts[#UI.Elements.LittleTexts+1] = NotificationFrame2.DescriptionText
-                        end
-
-                        task.spawn(function()
-                            task.wait(NotitficationConfig.Duration)
-
-                            while UI.AutoCloseSettings.Hovered do task.wait() end
-                            task.wait(2)
-                            while UI.AutoCloseSettings.Hovered do task.wait() end
-
-                            if NotificationFrame:FindFirstChild("CounterFrame") then
-                                local CounterText = NotificationFrame.CounterFrame.CounterText
-                                local Counter = tonumber(CounterText.Text:match("%d+")) - 1
-                                if Counter <= 1 then
-                                    PlayTween(NotificationFrame, 0.2, { Size = UDim2.new(1, 0, 0, 0) }) 
                                     task.wait(0.2)
                                     NotificationFrame:Destroy()
-                                else
-                                    CounterText.Text = string_format("x%s", Counter)
                                 end
-                            else
-                                PlayTween(NotificationFrame, 0.2, { Size = UDim2.new(1, 0, 0, 0) }) 
-                                task.wait(0.2)
-                                NotificationFrame:Destroy()
-                            end
+                            end)
                         end)
-                    end) end
+                    end
 
                     function Taskbar:ConfigNotifications(Config: { Sound: string, Volume: number, Enabled: boolean })
                         Config.Sound = Config.Sound or nil
@@ -6774,6 +7604,18 @@ end
 
                             Theme.TaskbarColor = Color
                             Theme.TaskbarTransparency = Transparency
+
+                            local OneWindow = ScreenGui.WindowsFolder:FindFirstChild("MainWindowTWUIV2")
+                            if OneWindow then
+                                OneWindow.IconHolder.BackgroundColor3 = Color
+                                OneWindow.IconHolder.BackgroundTransparency = Transparency
+
+                                OneWindow.TabsPanelFake.TabsPanel.BackgroundColor3 = Color
+                                OneWindow.TabsPanelFake.TabsPanel.BackgroundTransparency = Transparency
+
+                                OneWindow.TabsBar.BackgroundColor3 = Color
+                                OneWindow.TabsBar.BackgroundTransparency = Transparency
+                            end
                         elseif ColorIndex == "Second" then
                             local OtherAppsFake = MainFakeFrame.StartMainFrame.AllParentFakeFrame.OtherAppsFake
 
@@ -6781,7 +7623,7 @@ end
                                 if Element.ClassName == "Frame" then
                                     Element.BackgroundColor3 = Color
                                     Element.BackgroundTransparency = Transparency
-                                elseif Element.ClassName == "ImageLabel" then
+                                elseif Element.ClassName == "ImageLabel" or Element.ClassName == "ImageButton" then
                                     Element.ImageColor3 = Color
                                     Element.ImageTransparency = Transparency
                                 end
@@ -6827,7 +7669,7 @@ end
                                     if Config.Color then Text.TextColor3 = Config.Color end
                                     if Config.Transparency then Text.TextTransparency = Config.Transparency end
                                     if Config.Font then Text.Font = Config.Font end
-                                elseif Text.ClassName == "ImageLabel" then
+                                elseif Text.ClassName == "ImageLabel" or Text.ClassName == "ImageButton" then
                                     if Config.Color then Text.ImageColor3 = Config.Color end
                                     if Config.Transparency then Text.ImageTransparency = Config.Transparency end
                                 end
@@ -6858,15 +7700,13 @@ end
                     end
 
                     function Taskbar:SetBackground(Config: {Transparency: number, Image: string})
-                        Config.Transparency = Config.Transparency or nil
-                        Config.Image = Config.Image or nil
+                        UI.BackgroundImage = Config.Image or UI.BackgroundImage
+                        UI.BackgroundTransparency = Config.Transparency or UI.BackgroundTransparency or 0
 
                         for _, Image in UI.Backgrounds do
-                            if Config.Transparency then Image.ImageTransparency = Config.Transparency end
-                            if Config.Image then Image.Image = Config.Image end
+                            Image.Image = UI.BackgroundImage or ""
+                            Image.ImageTransparency = UI.BackgroundTransparency
                         end
-
-                        UI.BackgroundImage = Config.Image
                     end
 
                     function Taskbar:SetAutoUnlockMouse(Enabled: boolean)
@@ -6884,6 +7724,24 @@ end
                     function Taskbar:SetMode(Mode: string)
                         local WindowsFolder = UI.ScreenGui:WaitForChild("WindowsFolder", 5)
 
+                        if UI.SetModeConnections then
+                            for _, ConnectionName in UI.SetModeConnections do
+                                RemoveConnection(ConnectionName)
+                            end
+                        end
+
+                        UI.SetModeConnections = {}
+
+                        local SetModeConnectionIndex = 0
+
+                        local function SetModeConnection(Signal: RBXScriptSignal, Function: (...any) -> ())
+                            SetModeConnectionIndex += 1
+                            local ConnectionName = "SetMode_"..SetModeConnectionIndex
+                            UI.SetModeConnections[#UI.SetModeConnections+1] = ConnectionName
+
+                            return AddConnection(Signal, Function, ConnectionName)
+                        end
+
                         if Mode == "Windows" then
                             UI.OneWindowEnabled = false
                             local MainWindow = WindowsFolder:FindFirstChild("MainWindowTWUIV2")
@@ -6896,126 +7754,107 @@ end
                             end
 
                             if UI.SavedTabFrames then
-                                for WindowName, TabFrame in UI.SavedTabFrames do
-                                    local WindowToSet = WindowsFolder:FindFirstChild(WindowName)
-                                    if WindowToSet and WindowToSet:FindFirstChild("Holder") and TabFrame and TabFrame.Parent then
-                                        TabFrame.Parent = WindowToSet.Holder
-                                        TabFrame.Size = UDim2.new(1, 0, 1, 0)
+                                local function UpdateTabFrame(TabFrame, WindowHolder)
+                                    local SectionsLayout = TabFrame:FindFirstChildOfClass("UIListLayout")
+                                    local IsUpdating = false
+
+                                    local function UpdateSections()
+                                        if IsUpdating then return end
+                                        IsUpdating = true
+
+                                        local CanvasPositionSave = TabFrame.CanvasPosition
+
+                                        if SectionsLayout then
+                                            TabFrame.CanvasSize = UDim2.new(0, SectionsLayout.AbsoluteContentSize.X, 0, 0)
+                                        end
 
                                         for _, HolderFrame in TabFrame:GetChildren() do
                                             if HolderFrame.Name == "UIListLayout" then continue end
+
                                             HolderFrame.Size = UDim2.new(0, TabFrame.AbsoluteSize.X, 1, 0)
 
                                             for _, SubFrame in HolderFrame:GetChildren() do
-                                                if not (SubFrame.Name == "FakeDescendantClipperFrameLeft" or SubFrame.Name == "FakeDescendantClipperFrameRight") then continue end
+                                                if SubFrame.Name ~= "FakeDescendantClipperFrameLeft" and SubFrame.Name ~= "FakeDescendantClipperFrameRight" then continue end
+
                                                 SubFrame.Size = UDim2.new(0.5, 0, 1, -10)
 
                                                 for _, ScrollingFrame in SubFrame:GetChildren() do
                                                     if not ScrollingFrame:IsA("ScrollingFrame") then continue end
+
                                                     ScrollingFrame.Size = UDim2.new(1, 0, 1, 0)
 
-                                                    for _, Item in ScrollingFrame:GetChildren() do
-                                                        if Item.Name ~= "UIListLayout" then continue end
-                                                        ScrollingFrame.CanvasSize = UDim2.new(0, 0, 0, Item.AbsoluteContentSize.Y)
+                                                    local ScrollingLayout = ScrollingFrame:FindFirstChildOfClass("UIListLayout")
+                                                    if ScrollingLayout then
+                                                        ScrollingFrame.CanvasSize = UDim2.new(1, 0, 0, ScrollingLayout.AbsoluteContentSize.Y)
                                                     end
                                                 end
                                             end
                                         end
 
-                                        local UIListLayout = TabFrame:FindFirstChildOfClass("UIListLayout")
-                                        if UIListLayout then
-                                            TabFrame.CanvasSize = UDim2.new(0, UIListLayout.AbsoluteContentSize.X, 0, 0)
-                                        end
+                                        TabFrame.CanvasPosition = CanvasPositionSave
+                                        task.defer(function() IsUpdating = false end)
+                                    end
 
-                                        local SectionsHolderParent = TabFrame
-                                        local IsUpdatingTabFrame = false
+                                    local function UpdateWindowSize()
+                                        TabFrame.Size = UDim2.fromOffset(WindowHolder.AbsoluteSize.X, WindowHolder.AbsoluteSize.Y)
+                                        UpdateSections()
+                                    end
 
-                                        AddConnection(SectionsHolderParent.UIListLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
-                                            if IsUpdatingTabFrame then return end
-                                            IsUpdatingTabFrame = true
+                                    UpdateWindowSize()
 
-                                            local AbsoluteContentSize = SectionsHolderParent.UIListLayout.AbsoluteContentSize
-                                            local CanvasPositionSave = SectionsHolderParent.CanvasPosition
+                                    SetModeConnection(TabFrame:GetPropertyChangedSignal("AbsoluteSize"), UpdateSections)
 
-                                            SectionsHolderParent.CanvasSize = UDim2.new(0, AbsoluteContentSize.X, 0, 0)
+                                    if SectionsLayout then
+                                        SetModeConnection(SectionsLayout:GetPropertyChangedSignal("AbsoluteContentSize"), UpdateSections)
+                                    end
 
-                                            for _, HolderFrame in SectionsHolderParent:GetChildren() do
-                                                if HolderFrame.Name == "UIListLayout" then continue end
-                                                HolderFrame.Size = UDim2.new(0, SectionsHolderParent.AbsoluteSize.X, 1, 0)
-                                            end
+                                    SetModeConnection(WindowHolder:GetPropertyChangedSignal("AbsoluteSize"), UpdateWindowSize)
 
-                                            SectionsHolderParent.CanvasPosition = CanvasPositionSave
+                                    for _, HolderFrame in TabFrame:GetChildren() do
+                                        if HolderFrame.Name == "UIListLayout" then continue end
 
-                                            task.defer(function() IsUpdatingTabFrame = false end)
-                                        end)
+                                        SetModeConnection(HolderFrame:GetPropertyChangedSignal("AbsoluteSize"), UpdateSections)
 
-                                        AddConnection(SectionsHolderParent:GetPropertyChangedSignal("AbsoluteSize"), function()
-                                            if IsUpdatingTabFrame then return end
-                                            IsUpdatingTabFrame = true
+                                        for _, SubFrame in HolderFrame:GetChildren() do
+                                            if SubFrame.Name ~= "FakeDescendantClipperFrameLeft" and SubFrame.Name ~= "FakeDescendantClipperFrameRight" then continue end
 
-                                            local AbsoluteContentSize = SectionsHolderParent.UIListLayout.AbsoluteContentSize
-                                            local CanvasPositionSave = SectionsHolderParent.CanvasPosition
+                                            for _, ScrollingFrame in SubFrame:GetChildren() do
+                                                if not ScrollingFrame:IsA("ScrollingFrame") then continue end
 
-                                            SectionsHolderParent.CanvasSize = UDim2.new(0, AbsoluteContentSize.X, 0, 0)
+                                                local ScrollingLayout = ScrollingFrame:FindFirstChildOfClass("UIListLayout")
 
-                                            for _, HolderFrame in SectionsHolderParent:GetChildren() do
-                                                if HolderFrame.Name == "UIListLayout" then continue end
-                                                HolderFrame.Size = UDim2.new(0, SectionsHolderParent.AbsoluteSize.X, 1, 0)
-                                            end
-
-                                            SectionsHolderParent.CanvasPosition = CanvasPositionSave
-
-                                            task.defer(function() IsUpdatingTabFrame = false end)
-                                        end)
-
-                                        for _, HolderFrame in SectionsHolderParent:GetChildren() do
-                                            if HolderFrame.Name == "UIListLayout" then continue end
-
-                                            for _, SubFrame in HolderFrame:GetChildren() do
-                                                if not (SubFrame.Name == "FakeDescendantClipperFrameLeft" or SubFrame.Name == "FakeDescendantClipperFrameRight") then continue end
-
-                                                for _, ScrollingFrame in SubFrame:GetChildren() do
-                                                    if not ScrollingFrame:IsA("ScrollingFrame") then continue end
-
-                                                    AddConnection(ScrollingFrame.UIListLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
-                                                        local ContentSize = ScrollingFrame.UIListLayout.AbsoluteContentSize
-                                                        PlayTween(ScrollingFrame, 0.1, {
-                                                            CanvasSize = UDim2.new(1, 0, 0, ContentSize.Y)
-                                                        })
-                                                    end)
-
-                                                    AddConnection(ScrollingFrame:GetPropertyChangedSignal("AbsoluteSize"), function()
-                                                        local ContentSize = ScrollingFrame.UIListLayout.AbsoluteContentSize
-                                                        ScrollingFrame.CanvasSize = UDim2.new(1, 0, 0, ContentSize.Y)
+                                                if ScrollingLayout then
+                                                    SetModeConnection(ScrollingLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
+                                                        ScrollingFrame.CanvasSize = UDim2.new(1, 0, 0, ScrollingLayout.AbsoluteContentSize.Y)
                                                     end)
                                                 end
+
+                                                SetModeConnection(ScrollingFrame:GetPropertyChangedSignal("AbsoluteSize"), function()
+                                                    if ScrollingLayout then
+                                                        ScrollingFrame.CanvasSize = UDim2.new(1, 0, 0, ScrollingLayout.AbsoluteContentSize.Y)
+                                                    end
+                                                end)
                                             end
-
-                                            AddConnection(HolderFrame:GetPropertyChangedSignal("AbsoluteSize"), function()
-                                                for _, SubFrame in HolderFrame:GetChildren() do
-                                                    if not (SubFrame.Name == "FakeDescendantClipperFrameLeft" or SubFrame.Name == "FakeDescendantClipperFrameRight") then continue end
-                                                    SubFrame.Size = UDim2.new(0.5, 0, 1, -10)
-                                                end
-                                            end)
                                         end
+                                    end
+                                end
 
-                                        local SectionsHolderParent = TabFrame
+                                for WindowName, TabFrame in UI.SavedTabFrames do
+                                    local WindowToSet = WindowsFolder:FindFirstChild(WindowName)
+
+                                    if WindowToSet and WindowToSet:FindFirstChild("Holder") and TabFrame and TabFrame.Parent then
                                         local WindowHolder = WindowToSet.Holder
-                                        local IsUpdatingTabFrame = false
 
-                                        AddConnection(WindowHolder:GetPropertyChangedSignal("AbsoluteSize"), function()
-                                            SectionsHolderParent.Size = UDim2.fromOffset(WindowHolder.AbsoluteSize.X, WindowHolder.AbsoluteSize.Y)
+                                        TabFrame.Parent = WindowHolder
+                                        TabFrame.Size = UDim2.new(1, 0, 1, 0)
+                                        TabFrame.Visible = true
 
-                                            if IsUpdatingTabFrame then return end
-                                            IsUpdatingTabFrame = true
+                                        for _, HolderFrame in TabFrame:GetChildren() do
+                                            if HolderFrame.Name == "UIListLayout" then continue end
+                                            HolderFrame.Visible = true
+                                        end
 
-                                            for _, HolderFrame in SectionsHolderParent:GetChildren() do
-                                                if HolderFrame.Name == "UIListLayout" then continue end
-                                                HolderFrame.Size = UDim2.new(0, SectionsHolderParent.AbsoluteSize.X, 1, 0)
-                                            end
-
-                                            task.defer(function() IsUpdatingTabFrame = false end)
-                                        end)
+                                        UpdateTabFrame(TabFrame, WindowHolder)
                                     end
                                 end
                             end
@@ -7023,23 +7862,131 @@ end
                             MainFrame.Visible = true
                         else
                             UI.OneWindowEnabled = true
-                            local MainWindow = WindowsFolder:FindFirstChild("MainWindowTWUIV2")
 
+                            local function UpdateOneWindowContents(MainWindow)
+                                task.defer(function()
+                                    if not MainWindow or not MainWindow.Parent then return end
+
+                                    local HolderFake = MainWindow.Holder.HolderFake
+                                    local HolderLayout = HolderFake:FindFirstChildOfClass("UIListLayout")
+
+                                    for _, TabFrame in HolderFake:GetChildren() do
+                                        if not TabFrame:IsA("ScrollingFrame") then continue end
+
+                                        TabFrame.Size = UDim2.new(1, 0, 0, HolderFake.AbsoluteSize.Y)
+
+                                        local SectionsLayout = TabFrame:FindFirstChildOfClass("UIListLayout")
+
+                                        for _, HolderFrame in TabFrame:GetChildren() do
+                                            if HolderFrame.Name == "UIListLayout" then continue end
+
+                                            HolderFrame.Size = UDim2.new(
+                                                0, TabFrame.AbsoluteSize.X,
+                                                1, 0
+                                            )
+
+                                            for _, SubFrame in HolderFrame:GetChildren() do
+                                                if SubFrame.Name ~= "FakeDescendantClipperFrameLeft"
+                                                and SubFrame.Name ~= "FakeDescendantClipperFrameRight" then
+                                                    continue
+                                                end
+
+                                                SubFrame.Size = UDim2.new(0.5, 0, 1, -10)
+
+                                                for _, ScrollingFrame in SubFrame:GetChildren() do
+                                                    if not ScrollingFrame:IsA("ScrollingFrame") then continue end
+
+                                                    ScrollingFrame.Size = UDim2.new(1, 0, 1, 0)
+                                                end
+                                            end
+                                        end
+                                    end
+
+                                    task.wait()
+
+                                    for _, TabFrame in HolderFake:GetChildren() do
+                                        if not TabFrame:IsA("ScrollingFrame") then continue end
+
+                                        local SectionsLayout = TabFrame:FindFirstChildOfClass("UIListLayout")
+
+                                        if SectionsLayout then
+                                            TabFrame.CanvasSize = UDim2.new(
+                                                0, SectionsLayout.AbsoluteContentSize.X,
+                                                0, 0
+                                            )
+                                        end
+
+                                        for _, HolderFrame in TabFrame:GetChildren() do
+                                            if HolderFrame.Name == "UIListLayout" then continue end
+
+                                            for _, SubFrame in HolderFrame:GetChildren() do
+                                                if SubFrame.Name ~= "FakeDescendantClipperFrameLeft"
+                                                and SubFrame.Name ~= "FakeDescendantClipperFrameRight" then
+                                                    continue
+                                                end
+
+                                                for _, ScrollingFrame in SubFrame:GetChildren() do
+                                                    if not ScrollingFrame:IsA("ScrollingFrame") then continue end
+
+                                                    local ScrollingLayout = ScrollingFrame:FindFirstChildOfClass("UIListLayout")
+
+                                                    if ScrollingLayout then
+                                                        ScrollingFrame.CanvasSize = UDim2.new(
+                                                            1, 0,
+                                                            0, ScrollingLayout.AbsoluteContentSize.Y
+                                                        )
+                                                    end
+                                                end
+                                            end
+                                        end
+                                    end
+
+                                    task.wait()
+
+                                    if HolderLayout then
+                                        HolderFake.CanvasSize = UDim2.new(
+                                            0, 0,
+                                            0, HolderLayout.AbsoluteContentSize.Y
+                                        )
+                                    end
+                                end)
+                            end
+
+                            local MainWindow = WindowsFolder:FindFirstChild("MainWindowTWUIV2")
                             if MainWindow then
                                 MainWindow.Visible = true
-                                
+                                MainWindow.Position = UDim2.new(
+                                    0.5,
+                                    -MainWindow.Size.X.Offset / 2,
+                                    0.5,
+                                    -MainWindow.Size.Y.Offset / 2 - 45
+                                )
+
                                 if UI.SavedTabFrames then
-                                    for WindowName, TabFrame in pairs(UI.SavedTabFrames) do
+                                    local HolderFake = MainWindow.Holder.HolderFake
+
+                                    for _, TabFrame in UI.SavedTabFrames do
                                         if TabFrame and TabFrame.Parent then
-                                            TabFrame.Parent = MainWindow.Holder.HolderFake
+                                            TabFrame.Parent = HolderFake
+                                            TabFrame.Size = UDim2.new(1, 0, 0, HolderFake.AbsoluteSize.Y)
+
+                                            local UIListLayout = TabFrame:FindFirstChildOfClass("UIListLayout")
+
+                                            if UIListLayout then
+                                                TabFrame.CanvasSize = UDim2.new(0, UIListLayout.AbsoluteContentSize.X, 0, 0)
+                                            end
                                         end
                                     end
                                 end
-                                
+
+                                UpdateOneWindowContents(MainWindow)
+
                                 for _, WindowToSet in WindowsFolder:GetChildren() do
-                                    if WindowToSet.Name ~= "MainWindowTWUIV2" then WindowToSet.Visible = false end
+                                    if WindowToSet.Name ~= "MainWindowTWUIV2" then
+                                        WindowToSet.Visible = false
+                                    end
                                 end
-                                
+
                                 MainFrame.Visible = false
                                 return
                             end
@@ -7059,6 +8006,7 @@ end
 
                                 local WindowInfoFolder = WindowInfo[Iter]
                                 WindowInfoFolder["Name"] = WindowToSet.Name
+                                WindowInfoFolder["DisplayName"] = WindowToSet.TopBar.NameText.Text
                                 WindowInfoFolder["Description"] = WindowToSet.TopBar.Description.Text
                                 WindowInfoFolder["Image"] = {
                                     Image = WindowToSet.TopBar.Icon.Image,
@@ -7075,6 +8023,7 @@ end
                                 end
                             end
 
+                            UI.OneWindowWindowInfoByName = WindowInfoByName
                             if #WindowInfo == 0 then return end
 
                             local View = workspace.CurrentCamera.ViewportSize
@@ -7097,7 +8046,7 @@ end
 
                             local CurrentSize = Window.OldSize
                             local WindowFrame = CreateElement("FakeFrame", {
-                                Visible = true,
+                                Visible = false,
                                 Name = "MainWindowTWUIV2",
                                 Size = CurrentSize,
                                 Position = Window.OldPosition,
@@ -7224,6 +8173,28 @@ end
                                     })
                                 })
                             })
+                            UI.OneWindowFrame = WindowFrame
+
+                            local OneWindowNotifications = CreateElement("FakeFrame", {
+                                Name = "OneWindowNotifications",
+                                Size = UDim2.new(0, 0, 1, -20),
+                                AutomaticSize = Enum.AutomaticSize.X,
+                                Position = UDim2.new(1, -10, 0, 20),
+                                AnchorPoint = Vector2.new(1, 0),
+                                BackgroundTransparency = 1,
+                                ClipsDescendants = false,
+                                ZIndex = 200,
+                                Parent = ScreenGui
+                            }, {
+                                CreateElement("UIListLayout", {
+                                    FillDirection = Enum.FillDirection.Vertical,
+                                    SortOrder = Enum.SortOrder.LayoutOrder,
+                                    Padding = UDim.new(0, 8),
+                                    HorizontalAlignment = Enum.HorizontalAlignment.Right,
+                                    VerticalAlignment = Enum.VerticalAlignment.Top
+                                })
+                            })
+                            UI.OneWindowNotifications = OneWindowNotifications
 
                             local TabsPanel = CreateElement("FakeFrame", {
                                 Name = "TabsPanelFake",
@@ -7351,58 +8322,149 @@ end
                                 }, { CreateElement("Corner") })
                             })
 
+                            local SearchBox = CreateElement("TextBox", {
+                                Name = "SearchBox",
+                                Size = UDim2.new(0, 100, 0, 20),
+                                Position = UDim2.new(1, -260, 0.5, 0),
+                                AnchorPoint = Vector2.new(1, 0.5),
+                                BackgroundTransparency = 1,
+                                Text = "",
+                                PlaceholderText = "Search",
+                                PlaceholderColor3 = Theme.LittleTextColor,
+                                TextColor3 = Theme.LittleTextColor,
+                                TextTransparency = Theme.LittleTextTransparency,
+                                Font = Theme.Font,
+                                TextXAlignment = Enum.TextXAlignment.Center,
+                                TextSize = 14,
+                                ClearTextOnFocus = false,
+                                BorderSizePixel = 0,
+                                ZIndex = 105,
+                                Parent = WindowFrame.TopBar
+                            }, {
+                                CreateElement("Corner"),
+                                CreateElement("Stroke", {Transparency = 1})
+                            })
+
+                            local function UpdateSearchSize()
+                                local BindWidth = ButtonsFrame.BindBox.TextBounds.X + 10
+                                local SearchWidth = SearchBox.TextBounds.X + 10
+
+                                PlayTween(SearchBox, 0.1, {
+                                    Size = UDim2.new(0, SearchWidth, 0, 20),
+                                    Position = UDim2.new(1, -100 - BindWidth, 0.5, 0)
+                                })
+                            end; UpdateSearchSize()
+
+                            AddConnection(SearchBox:GetPropertyChangedSignal("Text"), function()
+                                UpdateSearchSize()
+                            end)
+
+                            WindowFrame.TopBar.NameText.Size = UDim2.new(1, -270, 0.5, 5)
+                            WindowFrame.TopBar.Description.Size = UDim2.new(1, -270, 0.5, 5)
+
+                            UI.Elements.LittleTexts[#UI.Elements.LittleTexts+1] = SearchBox
+
                             UI.Elements.Texts[#UI.Elements.Texts+1] = ButtonsFrame.MinimizeButton.Image
                             UI.Elements.Texts[#UI.Elements.Texts+1] = ButtonsFrame.CloseButton.Image
                             UI.Elements.LittleTexts[#UI.Elements.LittleTexts+1] = ButtonsFrame.BindBox
                             UI.Elements.ThirdElements[#UI.Elements.ThirdElements+1] = ButtonsFrame.BindBox
-
-                            AddConnection(WindowFrame.Holder:GetPropertyChangedSignal("AbsoluteSize"), function()
-                                local SizeY = TabsPanel.TabsPanel.TabsPanelHolder.UIListLayout.AbsoluteContentSize.Y + 30
-                                local Extra = TabsBar.Visible and 45 or 0
-                                PlayTween(TabsPanel, 0.1, { Size = UDim2.new(0, 75, 0, math.min(SizeY + Extra, WindowFrame.Holder.AbsoluteSize.Y + Extra)) })
-                                TabsPanel.TabsPanel.TabsPanelHolder.CanvasSize = UDim2.new(0, 0, 0, TabsPanel.TabsPanel.TabsPanelHolder.UIListLayout.AbsoluteContentSize.Y)
-                            end)
-
-                            AddConnection(TabsPanel.TabsPanel.TabsPanelHolder.UIListLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
-                                local SizeY = TabsPanel.TabsPanel.TabsPanelHolder.UIListLayout.AbsoluteContentSize.Y + 30
-                                local Extra = TabsBar.Visible and 45 or 0
-                                PlayTween(TabsPanel, 0.1, { Size = UDim2.new(0, 75, 0, math.min(SizeY + Extra, WindowFrame.Holder.AbsoluteSize.Y + Extra)) })
-                            end)
+                            UI.Elements.Texts[#UI.Elements.Texts+1] = WindowFrame.TopBar.NameText
+                            UI.Elements.LittleTexts[#UI.Elements.LittleTexts+1] = WindowFrame.TopBar.Description
 
                             local UpdatingTab = false
+                            local TabChangeId = 0
                             local TabsBarButtons = {}
+                            UI.OneWindowTabButtons = {}
                             local HolderFake = WindowFrame.Holder.HolderFake
 
-                            local function ChangeTab(TabName, HolderSizeY)
-                                UpdatingTab = true
+                            local function UpdateTabsPanel()
+                                local ContentY = TabsPanel.TabsPanel.TabsPanelHolder.UIListLayout.AbsoluteContentSize.Y
+                                local MaxY = ContentY + 35
+                                local HolderY = WindowFrame.Holder.AbsoluteSize.Y
+                                local TargetY = MaxY
 
-                                local TabFrame = Window.Tabs[TabName]
-                                Window.CurrentTabName = TabName
+                                if MaxY > HolderY + (TabsBar.Visible and 30 or 0) then
+                                    TargetY = HolderY + 5
 
-                                local Index = 0
-                                for _, Child in HolderFake:GetChildren() do
-                                    if Child.Name == "UIListLayout" then continue end
-                                    Index = Index + 1
-                                    if Child == TabFrame then break end
+                                    if TabsBar.Visible then
+                                        TargetY += TabsBar.AbsoluteSize.Y + 5
+                                    end
                                 end
 
-                                local HolderSizeY = HolderSizeY or HolderFake.AbsoluteSize.Y
-                                local TargetPosition = (Index - 1) * HolderSizeY
-
-                                PlayTween(HolderFake, {0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out}, {
-                                    CanvasPosition = Vector2.new(0, TargetPosition)
+                                PlayTween(TabsPanel, {0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out}, {
+                                    Size = UDim2.new(0, 75, 0, TargetY)
                                 })
+                            end
 
-                                task.delay(0.2, function()
+                            local function ChangeTab(TabName, HolderSizeY)
+                                local TabFrame = Window.Tabs[TabName]
+                                local PreviousTab = Window.Tabs[Window.CurrentTabName]
+                                local PreviousIndex = nil
+                                local TargetIndex = nil
+                                local Tabs = {}
+
+                                UpdatingTab = true
+                                TabChangeId += 1
+
+                                local CurrentChangeId = TabChangeId
+                                local Index = 0
+                                local SizeY = HolderFake.AbsoluteSize.Y
+
+                                for _, Child in HolderFake:GetChildren() do
+                                    if Child.Name == "UIListLayout" then continue end
+
+                                    Index += 1
+                                    Tabs[Index] = Child
+
+                                    if Child == PreviousTab then PreviousIndex = Index end
+                                    if Child == TabFrame then TargetIndex = Index end
+
+                                    Child.Visible = true
+                                end
+
+                                HolderFake.CanvasSize = UDim2.new(0, 0, 0, SizeY * #Tabs)
+
+                                Window.CurrentTabName = TabName
+                                UI.OneWindowCurrentWindowName = TabName
+
+                                if CurrentChangeId ~= TabChangeId then return end
+
+                                local TargetPosition = ((TargetIndex or 1) - 1) * SizeY
+
+                                if PreviousIndex then
+                                    local PreviousPosition = (PreviousIndex - 1) * SizeY
+
+                                    HolderFake.CanvasPosition = Vector2.new(0, PreviousPosition)
+
+                                    local Tween = PlayTween(HolderFake, {0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out}, {
+                                        CanvasPosition = Vector2.new(0, TargetPosition)
+                                    })
+
+                                    Tween.Completed:Once(function()
+                                        if CurrentChangeId ~= TabChangeId then return end
+
+                                        for _, Child in Tabs do
+                                            Child.Visible = Child == TabFrame
+                                        end
+
+                                        UpdatingTab = false
+                                    end)
+                                else
+                                    HolderFake.CanvasPosition = Vector2.new(0, TargetPosition)
+
+                                    for _, Child in Tabs do
+                                        Child.Visible = Child == TabFrame
+                                    end
+
                                     UpdatingTab = false
-                                end)
+                                end
                             end
 
                             local function UpdateTopBar(WindowName)
                                 local Info = WindowInfoByName[WindowName]
                                 if not Info then return end
 
-                                WindowFrame.TopBar.NameText.Text = Info.Name
+                                WindowFrame.TopBar.NameText.Text = Info.DisplayName or Info.Name
                                 WindowFrame.TopBar.Description.Text = Info.Description
                                 WindowFrame.TopBar.Icon.Image = Info.Image.Image
                                 WindowFrame.TopBar.Icon.ImageRectSize = Info.Image.RectSize
@@ -7414,36 +8476,42 @@ end
 
                                 for _, Btn in TabsBar.ButtonsListFrame:GetChildren() do
                                     if Btn.Name == "UIListLayout" then continue end
+                                    local TextIndex = table_find(UI.Elements.Texts, Btn.NameText)
+                                    if TextIndex then table.remove(UI.Elements.Texts, TextIndex) end
                                     Btn:Destroy()
                                 end
                                 table.clear(TabsBarButtons)
+                                table.clear(UI.OneWindowTabButtons)
 
                                 local RealWindow = WindowHolders[WindowName]
                                 if not RealWindow then return end
 
                                 local TabsList = {}
-                                
+
                                 for _, HolderFrame in RealWindow:GetChildren() do
                                     if HolderFrame.Name == "UIListLayout" then continue end
                                     TabsList[#TabsList+1] = HolderFrame
                                 end
 
                                 local HasTabs = #TabsList > 1
-                                local HolderSizeY = WindowFrame.AbsoluteSize.Y - (HasTabs and 105 or 65)
 
-                                if HasTabs then TabsBar.Visible = true end
+                                WindowFrame.Holder.Size = UDim2.new(1, -80, 1, HasTabs and -105 or -65)
+                                WindowFrame.Holder.Position = UDim2.new(0.5, 35, 0.5, HasTabs and 42 or 25)
 
                                 local TabsBarTween = PlayTween(TabsBar, {0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out}, {
-                                    Size = HasTabs and UDim2.new(1, -80, 0, 35) or UDim2.new(1, -80, 0, 0)
+                                    Size = UDim2.new(1, -80, 0, HasTabs and 35 or 0)
                                 })
 
-                                if not HasTabs then TabsBarTween.Completed:Once(function() TabsBar.Visible = false end) end
+                                if HasTabs then
+                                    TabsBar.Visible = true
+                                else
+                                    TabsBarTween.Completed:Once(function() TabsBar.Visible = false end)
+                                end
 
-                                local TabsPanelSizeY = TabsPanel.TabsPanel.TabsPanelHolder.UIListLayout.AbsoluteContentSize.Y + 30
-                                local TabsPanelExtra = HasTabs and 45 or 0
-                                PlayTween(TabsPanel, {0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out}, {
-                                    Size = UDim2.new(0, 75, 0, math.min(TabsPanelSizeY + TabsPanelExtra, WindowFrame.Holder.AbsoluteSize.Y + TabsPanelExtra))
-                                })
+                                local TabsPanelHolder = TabsPanel.TabsPanel.TabsPanelHolder
+                                TabsPanelHolder.CanvasSize = UDim2.new(0, 0, 0, TabsPanelHolder.UIListLayout.AbsoluteContentSize.Y)
+
+                                local HolderSizeY = WindowFrame.Holder.AbsoluteSize.Y
 
                                 if not HasTabs then return HolderSizeY end
 
@@ -7485,6 +8553,9 @@ end
                                         CreateElement("Stroke", { Transparency = 1, Color = Color3.fromRGB(255, 255, 255) })
                                     })
 
+                                    UI.OneWindowTabButtons[HolderFrame] = TabButton
+                                    UI.Elements.Texts[#UI.Elements.Texts+1] = TabButton.NameText
+                                    UI.Elements.Elements[#UI.Elements.Elements+1] = TabButton
                                     TabsBarButtons[Index] = TabButton
 
                                     AddConnection(TabButton.MouseButton1Up, function()
@@ -7512,6 +8583,169 @@ end
 
                                 return HolderSizeY
                             end
+
+                            local SearchResults = CreateElement("ScrollingFrame", {
+                                Name = "SearchResults",
+                                Size = UDim2.new(1, -20, 1, -20),
+                                Position = UDim2.new(0, 10, 0, 10),
+                                BackgroundTransparency = 1,
+                                ScrollBarThickness = 3,
+                                CanvasSize = UDim2.new(0, 0, 0, 0),
+                                Visible = false,
+                                ClipsDescendants = true,
+                                ZIndex = 5,
+                                Parent = WindowFrame.Holder,
+                                ScrollBarThickness = 0,
+                            }, {
+                                CreateElement("UIListLayout", {
+                                    SortOrder = Enum.SortOrder.LayoutOrder,
+                                    Padding = UDim.new(0, 5)
+                                }),
+                                CreateElement("UIPadding", {
+                                    PaddingLeft = UDim.new(0, 10),
+                                    PaddingRight = UDim.new(0, 10)
+                                })
+                            })
+
+                            local function ClearSearchResults()
+                                for _, Result in SearchResults:GetChildren() do
+                                    if Result.Name == "UIListLayout" then continue end
+                                    Result:Destroy()
+                                end
+                            end
+
+                            SetModeConnection(SearchBox:GetPropertyChangedSignal("Text"), function()
+                                local Text = SearchBox.Text:lower()
+
+                                ClearSearchResults()
+
+                                if Text == "" then
+                                    SearchResults.Visible = false
+                                    HolderFake.Visible = true
+                                    return
+                                end
+
+                                HolderFake.Visible = false
+                                SearchResults.Visible = true
+
+                                for _, Element in UI.SearchElements do
+                                    if not Element.Name:lower():find(Text, 1, true) then continue end
+
+                                    local Result = CreateElement("TextButton", {
+                                        Name = "SearchResult",
+                                        Size = UDim2.new(1, 0, 0, 32),
+                                        BackgroundColor3 = Theme.ElementsColor,
+                                        BackgroundTransparency = Theme.ElementsTransparency,
+                                        Text = "",
+                                        AutoButtonColor = false,
+                                        BorderSizePixel = 0,
+                                        ZIndex = 6,
+                                        Parent = SearchResults
+                                    }, {
+                                        CreateElement("Corner"),
+                                        CreateElement("Stroke", {Transparency = 1}),
+                                        CreateElement("TextLabel", {
+                                            Name = "NameText",
+                                            Size = UDim2.new(1, -40, 1, 0),
+                                            Position = UDim2.new(0, 10, 0, 0),
+                                            Text = Element.Name,
+                                            TextColor3 = Theme.TextColor,
+                                            TextTransparency = Theme.TextTransparency,
+                                            TextSize = 15,
+                                            Font = Theme.Font,
+                                            TextXAlignment = Enum.TextXAlignment.Left,
+                                            BackgroundTransparency = 1,
+                                            ZIndex = 7
+                                        }),
+                                        CreateElement("ImageLabel", {
+                                            Name = "PressIcon",
+                                            Size = UDim2.new(0, 20, 0, 20),
+                                            Position = UDim2.new(1, -25, 0.5, 0),
+                                            AnchorPoint = Vector2.new(0.5, 0.5),
+                                            BackgroundTransparency = 1,
+                                            ImageTransparency = Theme.LittleTextTransparency,
+                                            Image = "rbxassetid://10709768347",
+                                            ZIndex = 7
+                                        })
+                                    })
+
+                                    AddConnection(Result.MouseButton1Up, function()
+                                        if not Element.Frame or not Element.Frame.Parent then return end
+
+                                        SearchBox.Text = ""
+                                        ChangeTab(Element.Window, UpdateTabsBar(Element.Window))
+
+                                        task.wait()
+
+                                        local ElementsHolderFrame = Element.Frame:FindFirstAncestorWhichIsA("ScrollingFrame")
+                                        if not ElementsHolderFrame then return end
+
+                                        local TargetPosition = ElementsHolderFrame.CanvasPosition.Y
+                                            + Element.Frame.AbsolutePosition.Y
+                                            - ElementsHolderFrame.AbsolutePosition.Y
+                                            - (ElementsHolderFrame.AbsoluteSize.Y - Element.Frame.AbsoluteSize.Y) / 2
+
+                                        TargetPosition = math.clamp(
+                                            TargetPosition,
+                                            0,
+                                            math.max(0, ElementsHolderFrame.AbsoluteCanvasSize.Y - ElementsHolderFrame.AbsoluteSize.Y)
+                                        )
+
+                                        PlayTween(ElementsHolderFrame, 0.5, {
+                                            CanvasPosition = Vector2.new(ElementsHolderFrame.CanvasPosition.X, TargetPosition)
+                                        })
+
+                                        task.spawn(function()
+                                            PlayTween(Result.PressIcon, 0.1, {
+                                                Size = UDim2.new(0, 10, 0, 10)
+                                            })
+
+                                            task.wait(0.11)
+
+                                            PlayTween(Result.PressIcon, 0.1, {
+                                                Size = UDim2.new(0, 20, 0, 20)
+                                            })
+                                        end)
+
+                                        local Stroke = Element.Frame:FindFirstChildOfClass("UIStroke")
+
+                                        if Stroke then
+                                            for _ = 1, 3 do
+                                                PlayTween(Stroke, 0.1, {
+                                                    Transparency = 0
+                                                })
+
+                                                task.wait(0.1)
+
+                                                PlayTween(Stroke, 0.1, {
+                                                    Transparency = 1
+                                                })
+
+                                                task.wait(0.1)
+                                            end
+                                        end
+                                    end)
+
+                                    AddConnection(Result.MouseEnter, function()
+                                        PlayTween(Result.NameText, 0.1, {
+                                            TextSize = 16
+                                        })
+                                    end)
+
+                                    AddConnection(Result.MouseLeave, function()
+                                        PlayTween(Result.NameText, 0.1, {
+                                            TextSize = 15
+                                        })
+                                    end)
+                                end
+
+                                local Layout = SearchResults.UIListLayout
+                                SearchResults.CanvasSize = UDim2.new(0, 0, 0, Layout.AbsoluteContentSize.Y)
+
+                                SetModeConnection(Layout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
+                                    SearchResults.CanvasSize = UDim2.new(0, 0, 0, Layout.AbsoluteContentSize.Y)
+                                end)
+                            end)
 
                             local function UpdateHolderSize()
                                 local AbsoluteContentSize = HolderFake.UIListLayout.AbsoluteContentSize
@@ -7541,6 +8775,29 @@ end
                                 HolderFake.CanvasPosition = Vector2.new(0, TargetPosition)
                             end)
 
+                            AddConnection(TabsPanel.TabsPanel.TabsPanelHolder.UIListLayout:GetPropertyChangedSignal("AbsoluteContentSize"), UpdateTabsPanel)
+
+                            AddConnection(WindowFrame.Holder:GetPropertyChangedSignal("AbsoluteSize"), function()
+                                local ContentY = TabsPanel.TabsPanel.TabsPanelHolder.UIListLayout.AbsoluteContentSize.Y
+                                local MaxY = ContentY + 35
+                                local HolderY = WindowFrame.Holder.AbsoluteSize.Y
+                                local TargetY = MaxY
+
+                                if MaxY > HolderY + (TabsBar.Visible and 30 or 0) then
+                                    TargetY = HolderY + 5
+
+                                    if TabsBar.Visible then
+                                        TargetY += TabsBar.AbsoluteSize.Y + 5
+                                    end
+                                end
+
+                                PlayTween(TabsPanel, 0.1, {
+                                    Size = UDim2.new(0, 75, 0, TargetY)
+                                })
+
+                                TabsPanel.TabsPanel.TabsPanelHolder.CanvasSize = UDim2.new(0, 0, 0, ContentY)
+                            end)
+
                             for _, TabInfo in WindowInfo do
                                 local Name, Image, RealWindow = TabInfo.Name, TabInfo.Image, WindowHolders[TabInfo.Name]
                                 if not RealWindow then continue end
@@ -7559,6 +8816,7 @@ end
 
                                 local TabScale = Instance.new("UIScale", TabButton)
                                 TabScale.Scale = 1
+                                UI.Elements.Texts[#UI.Elements.Texts+1] = TabButton
 
                                 local TabMouseOn = false
 
@@ -7594,6 +8852,166 @@ end
                             for _, WindowToClose in WindowsFolder:GetChildren() do
                                 if WindowToClose.Name ~= "MainWindowTWUIV2" then WindowToClose.Visible = false end
                             end
+
+                            local WindowToggleId = 0
+                            local SavedScrollPositions = {}
+
+                            local function SaveScrollPositions()
+                                table.clear(SavedScrollPositions)
+
+                                for _, Element in WindowFrame:GetDescendants() do
+                                    if not Element:IsA("ScrollingFrame") then continue end
+
+                                    SavedScrollPositions[Element] = Element.CanvasPosition
+                                end
+                            end
+
+                            local function RestoreScrollPositions()
+                                task.wait()
+                                task.wait()
+
+                                for Element, Position in SavedScrollPositions do
+                                    if not Element or not Element.Parent then continue end
+
+                                    Element.CanvasPosition = Position
+                                end
+                            end
+
+                            local function WindowToggle(Open: boolean)
+                                if not UI.OneWindowEnabled then return end
+
+                                WindowToggleId += 1
+
+                                local CurrentToggleId = WindowToggleId
+
+                                if Open then
+                                    Window.CanSaveSize = false
+                                    WindowFrame.Visible = true
+
+                                    local Tween = PlayTween(WindowFrame, {0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out}, {
+                                        Position = Window.OldPosition
+                                    })
+
+                                    Tween.Completed:Once(function()
+                                        if CurrentToggleId ~= WindowToggleId or not Window.Opened then return end
+
+                                        RestoreScrollPositions()
+
+                                        if CurrentToggleId ~= WindowToggleId or not Window.Opened then return end
+
+                                        Window.CanSaveSize = true
+                                    end)
+                                else
+                                    SaveScrollPositions()
+
+                                    Window.CanSaveSize = false
+
+                                    local View = workspace.CurrentCamera.ViewportSize
+                                    local AbsPos = WindowFrame.AbsolutePosition
+                                    local AbsSize = WindowFrame.AbsoluteSize
+
+                                    local CenterX = AbsPos.X + AbsSize.X / 2
+                                    local ToLeft = CenterX < View.X / 2
+
+                                    local TargetX = ToLeft and -(AbsSize.X + 50) or (View.X + 50)
+                                    local TargetPos = UDim2.new(0, TargetX, 0, AbsPos.Y)
+
+                                    PlayTween(WindowFrame, {0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out}, {
+                                        Position = TargetPos
+                                    })
+                                end
+                            end
+
+                            AddConnection(WindowFrame:GetPropertyChangedSignal("Size"), function()
+                                if not Window.CanSaveSize or Window.Minimized then return end
+                                Window.OldSize = WindowFrame.Size
+                            end)
+
+                            AddConnection(ButtonsFrame.MinimizeButton.MouseButton1Up, function()
+                                Window.Minimized = not Window.Minimized
+
+                                local CurrentTab = Window.Tabs[Window.CurrentTabName]
+                                local HasTabs = false
+
+                                local TabsCount = 0
+
+                                for _, TabFrame in HolderFake:GetChildren() do
+                                    if TabFrame.Name == "UIListLayout" then continue end
+                                    TabsCount += 1
+                                end
+
+                                local CurrentWindow = WindowHolders[Window.CurrentTabName]
+                                local HasTabs = false
+
+                                if CurrentWindow then
+                                    local Count = 0
+
+                                    for _, TabFrame in CurrentWindow:GetChildren() do
+                                        if TabFrame.Name == "UIListLayout" then continue end
+                                        Count += 1
+                                    end
+
+                                    HasTabs = Count > 1
+                                end
+
+                                if Window.Minimized then
+                                    PlayTween(WindowFrame.ResizePointFake, {0.1, "Quad", "Out"}, {
+                                        Position = UDim2.new(1, -10, 0, 50)
+                                    })
+                                    PlayTween(WindowFrame.Holder, {0.1, "Quad", "Out"}, {
+                                        Size = UDim2.new(0, 0, 0, 0),
+                                        Position = UDim2.new(0.5, 35, 0.5, HasTabs and 43 or 25)
+                                    })
+
+                                    PlayTween(TabsPanel, {0.1, "Quad", "Out"}, { Size = UDim2.new(0, 75, 0, 0) })
+                                    PlayTween(TabsBar, {0.1, "Quad", "Out"}, { Size = UDim2.new(1, -80, 0, 0) })
+                                    PlayTween(ButtonsFrame.MinimizeButton, 0.1, { Size = UDim2.new(0, 0, 0, 0) })
+                                    task.wait(0.1)
+
+                                    ButtonsFrame.MinimizeButton.Image.Image = "rbxassetid://10734924532"
+
+                                    PlayTween(ButtonsFrame.MinimizeButton, 0.1, {
+                                        Size = UDim2.new(0.5, 0, 1, 0)
+                                    })
+
+                                    WindowFrame.Holder.Visible = false
+                                    TabsBar.Visible = false
+                                    TabsPanel.Visible = false
+                                else
+                                    PlayTween(WindowFrame.ResizePointFake, {0.1, "Quad", "Out"}, {
+                                        Position = UDim2.new(1, -10, 1, -10)
+                                    })
+                                    WindowFrame.Holder.Visible = true
+                                    TabsPanel.Visible = true
+                                    TabsBar.Visible = HasTabs
+
+                                    PlayTween(WindowFrame.Holder, {0.1, "Quad", "Out"}, {
+                                        Size = UDim2.new(1, -80, 1, HasTabs and -105 or -65),
+                                        Position = UDim2.new(0.5, 35, 0.5, HasTabs and 42 or 25)
+                                    })
+
+                                    local SizeY = TabsPanel.TabsPanel.TabsPanelHolder.UIListLayout.AbsoluteContentSize.Y + 30
+
+                                    PlayTween(TabsPanel, {0.1, "Quad", "Out"}, {
+                                        Size = UDim2.new(0, 75, 0, math.min(SizeY, WindowFrame.Holder.AbsoluteSize.Y))
+                                    })
+
+                                    PlayTween(TabsBar, {0.1, "Quad", "Out"}, { Size = UDim2.new(1, -80, 0, HasTabs and 35 or 0) })
+                                    PlayTween(ButtonsFrame.MinimizeButton, 0.1, { Size = UDim2.new(0, 0, 0, 0) })
+                                    task.wait(0.1)
+
+                                    ButtonsFrame.MinimizeButton.Image.Image = "rbxassetid://10734896206"
+
+                                    PlayTween(ButtonsFrame.MinimizeButton, 0.1, {
+                                        Size = UDim2.new(0.5, 0, 1, 0)
+                                    })
+                                end
+                            end)
+
+                            AddConnection(ButtonsFrame.CloseButton.MouseButton1Up, function()
+                                Window.Opened = not Window.Opened
+                                WindowToggle(Window.Opened)
+                            end)
 
                             do -- Drag
                                 local Dragging, DragInput, MousePos, FramePos = false
@@ -7639,26 +9057,53 @@ end
 
                             do -- Resize
                                 local Dragging, DragInput, MousePos, FrameSize = false
-                                AddConnection(WindowFrame.ResizePointFake.InputBegan, function(Input)
-                                    if Input.UserInputType == Enum.UserInputType.MouseButton1  or Input.UserInputType == Enum.UserInputType.Touch then
-                                        Dragging = true
-                                        MousePos = Input.Position
-                                        FrameSize = WindowFrame.Size
-                                        IsInputting = true
+                                local ResizePoint = WindowFrame.ResizePointFake.ResizePoint
+                                local IsHovered = false
+                                local IsInputting = false
 
-                                        local Conn; Conn = Input.Changed:Connect(function()
-                                            if Input.UserInputState == Enum.UserInputState.End then 
-                                                Dragging = false
-                                                IsInputting = false
-                                                Conn:Disconnect() 
-                                            end
-                                        end)
-                                    end
+                                local function UpdateResizePoint()
+                                    local Size = IsInputting and 25 or IsHovered and 30 or 20
+
+                                    PlayTween(ResizePoint, {0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out}, {
+                                        Size = UDim2.new(0, Size, 0, Size)
+                                    })
+                                end
+
+                                AddConnection(WindowFrame.ResizePointFake.MouseEnter, function()
+                                    IsHovered = true
+                                    UpdateResizePoint()
                                 end)
-                                
+
+                                AddConnection(WindowFrame.ResizePointFake.MouseLeave, function()
+                                    IsHovered = false
+                                    UpdateResizePoint()
+                                end)
+
+                                AddConnection(WindowFrame.ResizePointFake.InputBegan, function(Input)
+                                    if Input.UserInputType ~= Enum.UserInputType.MouseButton1 and Input.UserInputType ~= Enum.UserInputType.Touch then return end
+
+                                    Dragging = true
+                                    IsInputting = true
+                                    MousePos = Input.Position
+                                    FrameSize = WindowFrame.Size
+                                    IsInputting = true
+
+                                    UpdateResizePoint()
+
+                                    local Conn
+                                    Conn = Input.Changed:Connect(function()
+                                        if Input.UserInputState == Enum.UserInputState.End then
+                                            Dragging = false
+                                            IsInputting = false
+                                            Conn:Disconnect()
+                                            UpdateResizePoint()
+                                        end
+                                    end)
+                                end)
+
                                 AddConnection(WindowFrame.ResizePointFake.InputChanged, function(Input)
-                                    if Input.UserInputType == Enum.UserInputType.MouseMovement or Input.UserInputType == Enum.UserInputType.Touch then 
-                                        DragInput = Input 
+                                    if Input.UserInputType == Enum.UserInputType.MouseMovement or Input.UserInputType == Enum.UserInputType.Touch then
+                                        DragInput = Input
                                     end
                                 end)
 
@@ -7667,27 +9112,24 @@ end
                                         local Delta = Input.Position - MousePos
 
                                         local Size = UDim2.new(
-                                            FrameSize.X.Scale, 
-                                            math.clamp(
-                                                FrameSize.X.Offset + Delta.X, 
-                                                100,
-                                                9999
-                                            ),
-                                            FrameSize.Y.Scale, 
-                                            math.clamp(
-                                                FrameSize.Y.Offset + Delta.Y, 
-                                                100, 
-                                                9999
-                                            )
+                                            FrameSize.X.Scale,
+                                            math.clamp(FrameSize.X.Offset + Delta.X, 100, 9999),
+                                            FrameSize.Y.Scale,
+                                            math.clamp(FrameSize.Y.Offset + Delta.Y, 100, 9999)
                                         )
 
                                         Window.OldSize = Size
+
                                         PlayTween(WindowFrame, {0.1, Enum.EasingStyle.Quint, Enum.EasingDirection.Out}, {
-                                            Size = Size 
+                                            Size = Size
                                         }):Play()
                                     end
                                 end)
                             end
+
+                            Window.Opened = true
+                            WindowFrame.Visible = false
+                            Window.CanSaveSize = false
 
                             do -- Bind
                                 local BindBox = ButtonsFrame.BindBox
@@ -7702,7 +9144,9 @@ end
                                     "MouseButton1", 
                                     "MouseButton2",
                                     "MouseButton3"
-                                }; local function GetBind(Key)
+                                }
+
+                                local function GetBind(Key)
                                     if typeof(Key) == "string" then
                                         if Key == "" or Key == "None" or Key == "nil" then return nil end
                                         if table_find(MouseKeys, Key) then
@@ -7721,9 +9165,21 @@ end
                                 }
                                 local IsBinding
 
+                                local BlacklistKeys = {
+                                    Enum.UserInputType.None,
+                                    Enum.KeyCode.None,
+                                    Enum.KeyCode.Backspace,
+                                    Enum.KeyCode.Escape, 
+                                    Enum.UserInputType.Touch,
+                                    Enum.UserInputType.MouseButton1
+                                }; local function CheckKey(Key)
+                                    for _, Item in BlacklistKeys do if Item == Key then return false end end
+                                    return true 
+                                end
+
                                 function Bind:Set(Key)
                                     local BindValue = GetBind(Key)
-                                    if not BindValue or BindValue == Enum.KeyCode.None or BindValue == Enum.UserInputType.None then
+                                    if not BindValue or not CheckKey(BindValue) then
                                         Bind.Value = ""
                                         BindBox.Text = "None"
                                         return
@@ -7734,9 +9190,17 @@ end
 
                                 AddConnection(BindBox:GetPropertyChangedSignal("Text"), function()
                                     local TextBounds = BindBox.TextBounds
-                                    PlayTween(BindBox, 0.1, { 
+
+                                    PlayTween(BindBox, 0.1, {
                                         Size = UDim2.new(0, TextBounds.X + 10, 0, 20),
                                         Position = UDim2.new(0, -TextBounds.X - 10, 0.5, 0)
+                                    })
+
+                                    local TextBounds2 = SearchBox.TextBounds
+                                    local Width = TextBounds2.X
+
+                                    PlayTween(SearchBox, 0.1, {
+                                        Position = UDim2.new(1, -60 - Width - TextBounds.X, 0.5, 0)
                                     })
                                 end)
 
@@ -7755,13 +9219,369 @@ end
                                     else
                                         if Input.KeyCode.Name ~= Bind.Value and Input.UserInputType.Name ~= Bind.Value then return end
                                         Window.Opened = not Window.Opened
-                                        Window:Toggle(Window.Opened)
+                                        WindowToggle(Window.Opened)
                                     end
                                 end)
 
+                                local SavedBind = UI.Flags[Bind.Name]
+                                if SavedBind and SavedBind.Value ~= "" then
+                                    Bind:Set(SavedBind.Value)
+                                else
+                                    Bind:Set(Enum.KeyCode.RightShift)
+                                end
+
                                 UI.Flags[Bind.Name] = Bind
                             end
+
+                            do -- Save Size & Position
+                                local function JSONDecode(Data) 
+                                    if typeof(Data) == "table" then return Serv.HttpService:JSONDecode(Data) end
+                                    if not _isfile(Data) then return nil end
+                                    if readfile(Data) == "" then return nil end
+
+                                    return Serv.HttpService:JSONDecode(readfile(Data))
+                                end
+
+                                local function JSONEncode(Data) 
+                                    return Serv.HttpService:JSONEncode(Data) 
+                                end
+
+                                local ResizePoint = WindowFrame.ResizePointFake.ResizePoint
+                                local SaveFile = "TheWorstUIV2/SizesAndPositions/Windows.json"
+
+                                if not isfile(SaveFile) then
+                                    writefile(SaveFile, "{}")
+                                end
+
+                                local PlaceId = tostring(game.PlaceId)
+                                local Data = JSONDecode(SaveFile) or {}
+
+                                if typeof(Data) ~= "table" then
+                                    Data = {}
+                                end
+
+                                Data[PlaceId] = Data[PlaceId] or {}
+
+                                local Saved = Data[PlaceId].OneWindow
+
+                                if Saved then
+                                    if Saved.Position then
+                                        Window.OldPosition = UDim2.new(
+                                            0, Saved.Position.X,
+                                            0, Saved.Position.Y
+                                        )
+                                        WindowFrame.Position = Window.OldPosition
+                                    end
+
+                                    if Saved.Size then
+                                        Window.OldSize = UDim2.new(
+                                            0, Saved.Size.X,
+                                            0, Saved.Size.Y
+                                        )
+                                        WindowFrame.Size = Window.OldSize
+                                    end
+                                end
+
+                                local function SaveOneWindow()
+                                    if not Window.CanSaveSize then return end
+
+                                    local Position = WindowFrame.AbsolutePosition
+                                    local Size = WindowFrame.AbsoluteSize
+                                    if Size.X < 10 or Size.Y < 10 then return end
+
+                                    local CurrentData = JSONDecode(SaveFile) or {}
+
+                                    if typeof(CurrentData) ~= "table" then
+                                        CurrentData = {}
+                                    end
+
+                                    CurrentData[PlaceId] = CurrentData[PlaceId] or {}
+                                    CurrentData[PlaceId].OneWindow = CurrentData[PlaceId].OneWindow or {}
+
+                                    CurrentData[PlaceId].OneWindow.Position = {
+                                        X = Position.X,
+                                        Y = Position.Y
+                                    }
+
+                                    CurrentData[PlaceId].OneWindow.Size = {
+                                        X = Size.X,
+                                        Y = Size.Y
+                                    }
+
+                                    writefile(SaveFile, JSONEncode(CurrentData))
+                                end
+
+                                WindowFrame:GetPropertyChangedSignal("AbsolutePosition"):Connect(function()
+                                    if not Window.CanSaveSize then return end
+
+                                    local Position = WindowFrame.AbsolutePosition
+                                    if WindowFrame.AbsoluteSize.X < 10 or WindowFrame.AbsoluteSize.Y < 10 then return end
+
+                                    Data[PlaceId].OneWindow = Data[PlaceId].OneWindow or {}
+                                    Data[PlaceId].OneWindow.Position = {
+                                        X = Position.X,
+                                        Y = Position.Y
+                                    }
+                                end)
+
+                                WindowFrame:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+                                    if not Window.CanSaveSize then return end
+
+                                    local Size = WindowFrame.AbsoluteSize
+                                    if Size.X < 10 or Size.Y < 10 then return end
+
+                                    Data[PlaceId].OneWindow = Data[PlaceId].OneWindow or {}
+                                    Data[PlaceId].OneWindow.Size = {
+                                        X = Size.X,
+                                        Y = Size.Y
+                                    }
+                                end)
+
+                                WindowFrame.InputEnded:Connect(function()
+                                    SaveOneWindow()
+                                end)
+                            end
+
+                            UI.Elements.Texts[#UI.Elements.Texts+1] = WindowFrame.TopBar.NameText
+                            UI.Elements.LittleTexts[#UI.Elements.LittleTexts+1] = WindowFrame.TopBar.Description
+                            UI.Elements.Texts[#UI.Elements.Texts+1] = WindowFrame.IconHolder.Icon
+                            UI.Elements.Texts[#UI.Elements.Texts+1] = WindowFrame.TopBar.Icon
+                            UI.Elements.Texts[#UI.Elements.Texts+1] = ButtonsFrame.MinimizeButton.Image
+                            UI.Elements.Texts[#UI.Elements.Texts+1] = ButtonsFrame.CloseButton.Image
+                            UI.Elements.LittleTexts[#UI.Elements.LittleTexts+1] = ButtonsFrame.BindBox
+                            UI.Elements.ThirdElements[#UI.Elements.ThirdElements+1] = ButtonsFrame.BindBox
+                            UI.Elements.Elements[#UI.Elements.Elements+1] = TabsPanel.TabsPanel
+                            UI.Elements.Elements[#UI.Elements.Elements+1] = TabsBar
+                            UI.Elements.ThirdElements[#UI.Elements.ThirdElements+1] = SearchBox
+                            UpdateOneWindowContents(WindowFrame)
+
+                            task.defer(function()
+                                task.wait()
+                                task.wait()
+
+                                if not WindowFrame or not WindowFrame.Parent then return end
+
+                                local TargetPosition = Window.OldPosition
+
+                                WindowFrame.Position = TargetPosition
+                                WindowFrame.Visible = true
+
+                                task.wait()
+
+                                local View = workspace.CurrentCamera.ViewportSize
+                                local AbsPos = WindowFrame.AbsolutePosition
+                                local AbsSize = WindowFrame.AbsoluteSize
+
+                                local CenterX = AbsPos.X + AbsSize.X / 2
+                                local ToLeft = CenterX < View.X / 2
+
+                                local StartX = ToLeft and -(AbsSize.X + 50) or (View.X + 50)
+
+                                WindowFrame.Position = UDim2.new(
+                                    0, StartX,
+                                    0, AbsPos.Y
+                                )
+
+                                local Tween = PlayTween(WindowFrame, {0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out}, {
+                                    Position = TargetPosition
+                                })
+
+                                Tween.Completed:Once(function()
+                                    if not Window.Opened then return end
+                                    Window.CanSaveSize = true
+                                end)
+                            end)
                         end
+                    end
+
+                    function Taskbar:SetSnowflakes(Config: {Enabled: boolean, Speed: number, Amount: number, Size: number, Transparency: number, Wobble: number})
+                        Config.Enabled = Config.Enabled or false
+                        Config.Speed = Config.Speed or 1
+                        Config.Amount = Config.Amount or 30
+                        Config.Size = Config.Size or 4
+                        Config.Transparency = Config.Transparency or 0.3
+                        Config.Wobble = Config.Wobble or 8
+
+                        local RunService = game:GetService("RunService")
+
+                        if not Config.Enabled then
+                            if UI.SnowflakesConnection then
+                                UI.SnowflakesConnection:Disconnect()
+                                UI.SnowflakesConnection = nil
+                            end
+
+                            if UI.SnowflakesFolder then
+                                for _, Folder in UI.SnowflakesFolder do
+                                    Folder:Destroy()
+                                end
+                            end
+
+                            UI.Snowflakes = nil
+                            UI.SnowflakesFolder = nil
+                            UI.SnowflakesSettings = nil
+                            return
+                        end
+
+                        local Targets = {}
+
+                        if UI.OneWindowFrame and UI.OneWindowFrame.Visible then
+                            Targets[#Targets + 1] = {Frame = UI.OneWindowFrame, IsTaskbar = false}
+                        else
+                            for _, Window in UI.Windows do
+                                Targets[#Targets + 1] = {Frame = Window.Frame, IsTaskbar = false}
+                            end
+                        end
+
+                        if UI.TaskbarFrame then Targets[#Targets + 1] = {Frame = UI.TaskbarFrame, IsTaskbar = true} end
+                        if UI.StartMenuFrame then Targets[#Targets + 1] = {Frame = UI.StartMenuFrame, IsTaskbar = true} end
+                        if UI.NotificationsHubFrame then Targets[#Targets + 1] = {Frame = UI.NotificationsHubFrame, IsTaskbar = true} end
+                        if UI.WatermarkFrame then Targets[#Targets + 1] = {Frame = UI.WatermarkFrame, IsTaskbar = true} end
+
+                        if not UI.Snowflakes then
+                            UI.Snowflakes = {}
+                            UI.SnowflakesFolder = {}
+                            UI.SnowflakesSettings = {
+                                Speed = Config.Speed,
+                                Size = Config.Size,
+                                Transparency = Config.Transparency,
+                                Wobble = Config.Wobble
+                            }
+
+                            for _, TargetData in Targets do
+                                local Folder = Instance.new("Folder")
+                                Folder.Name = "Snowflakes"
+                                Folder.Parent = TargetData.Frame
+
+                                UI.SnowflakesFolder[#UI.SnowflakesFolder + 1] = Folder
+
+                                UI.Snowflakes[#UI.Snowflakes + 1] = {
+                                    Target = TargetData.Frame,
+                                    Folder = Folder,
+                                    Flakes = {},
+                                    IsTaskbar = TargetData.IsTaskbar,
+                                    LastWidth = 0,
+                                    LastHeight = 0
+                                }
+                            end
+                        else
+                            UI.SnowflakesSettings.Speed = Config.Speed
+                            UI.SnowflakesSettings.Transparency = Config.Transparency
+                            UI.SnowflakesSettings.Wobble = Config.Wobble
+
+                            if UI.SnowflakesSettings.Size ~= Config.Size then
+                                UI.SnowflakesSettings.Size = Config.Size
+
+                                for _, Entry in UI.Snowflakes do
+                                    for _, Snowflake in Entry.Flakes do
+                                        Snowflake.RandomSize = math.max(1, Config.Size + math.random(-5, 5))
+                                        Snowflake.Object.Size = UDim2.fromOffset(Snowflake.RandomSize, Snowflake.RandomSize)
+                                    end
+                                end
+                            end
+                        end
+
+                        local function CreateSnowflake(Entry)
+                            local RandomSize = math.max(1, Config.Size + math.random(-5, 5))
+                            local RandomTransparency = math.clamp(Config.Transparency + math.random(-35, 35) / 100, 0, 1)
+
+                            local Object = Instance.new("Frame")
+                            Object.Name = "Snowflake"
+                            Object.AnchorPoint = Vector2.new(0.5, 0.5)
+                            Object.Size = UDim2.fromOffset(RandomSize, RandomSize)
+                            Object.BackgroundColor3 = Color3.new(1, 1, 1)
+                            Object.BackgroundTransparency = RandomTransparency
+                            Object.BorderSizePixel = 0
+                            Object.Parent = Entry.Folder
+
+                            local Corner = Instance.new("UICorner")
+                            Corner.CornerRadius = UDim.new(1, 0)
+                            Corner.Parent = Object
+
+                            Entry.Flakes[#Entry.Flakes + 1] = {
+                                Object = Object,
+                                X = 0,
+                                Y = 0,
+                                Speed = math.random(50, 150) / 100,
+                                RandomSize = RandomSize,
+                                WobbleSpeed = math.random(100, 250) / 100,
+                                WobblePhase = math.random() * math.pi * 2,
+                                WobbleScale = math.random(50, 150) / 100,
+                                Initialized = false
+                            }
+                        end
+
+                        for _, Entry in UI.Snowflakes do
+                            local TargetAmount = Entry.IsTaskbar and math.max(1, math.floor(Config.Amount / 5)) or Config.Amount
+
+                            while #Entry.Flakes > TargetAmount do
+                                local Snowflake = Entry.Flakes[#Entry.Flakes]
+                                Entry.Flakes[#Entry.Flakes] = nil
+                                Snowflake.Object:Destroy()
+                            end
+
+                            while #Entry.Flakes < TargetAmount do
+                                CreateSnowflake(Entry)
+                            end
+                        end
+
+                        if UI.SnowflakesConnection then
+                            return
+                        end
+
+                        UI.SnowflakesConnection = RunService.RenderStepped:Connect(function(DeltaTime)
+                            local Settings = UI.SnowflakesSettings
+
+                            for _, Entry in UI.Snowflakes do
+                                local Target = Entry.Target
+                                local Width = Target.AbsoluteSize.X
+                                local Height = Target.AbsoluteSize.Y
+
+                                if Width > 0 and Height > 0 then
+                                    local SizeChanged = Width ~= Entry.LastWidth or Height ~= Entry.LastHeight
+
+                                    if SizeChanged then
+                                        Entry.LastWidth = Width
+                                        Entry.LastHeight = Height
+
+                                        for _, Snowflake in Entry.Flakes do
+                                            Snowflake.X = math.random() * Width
+                                            Snowflake.Y = math.random() * Height
+                                            Snowflake.Initialized = true
+                                        end
+                                    end
+
+                                    for _, Snowflake in Entry.Flakes do
+                                        local Object = Snowflake.Object
+
+                                        if not Snowflake.Initialized then
+                                            Snowflake.X = math.random() * Width
+                                            Snowflake.Y = math.random() * Height
+                                            Snowflake.Initialized = true
+                                        end
+
+                                        Snowflake.Y += Snowflake.Speed * Settings.Speed * 20 * DeltaTime
+
+                                        if Snowflake.Y > Height + Snowflake.RandomSize then
+                                            Snowflake.Y = -Snowflake.RandomSize
+                                            Snowflake.X = math.random() * Width
+                                        end
+
+                                        local WobbleOffset = math.sin(os.clock() * Snowflake.WobbleSpeed + Snowflake.WobblePhase) * Settings.Wobble * Snowflake.WobbleScale
+
+                                        Object.Visible = true
+                                        Object.Position = UDim2.fromOffset(Snowflake.X + WobbleOffset, Snowflake.Y)
+                                    end
+                                else
+                                    Entry.LastWidth = 0
+                                    Entry.LastHeight = 0
+
+                                    for _, Snowflake in Entry.Flakes do
+                                        Snowflake.Object.Visible = false
+                                        Snowflake.Initialized = false
+                                    end
+                                end
+                            end
+                        end)
                     end
 
                 -- Init
